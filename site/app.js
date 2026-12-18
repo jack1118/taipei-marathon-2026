@@ -167,7 +167,9 @@ function updateCursor(km) {
 function renderInfo() {
   const c = S.course, hrs = `${Math.floor(c.limitMin / 60)} 小時${c.limitMin % 60 ? ` ${c.limitMin % 60} 分` : ''}`;
   const src = s => `<div class="src">出處：<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`;
-  $('metaStart').textContent = `${c.name}・${c.startPlace}・集合 ${c.assemble}・起跑 ${c.start}・限時 ${hrs}`;
+  $('metaStart').textContent = MOBILE
+    ? `起跑 ${c.start}・限時 ${Math.floor(c.limitMin / 60)}:${String(c.limitMin % 60).padStart(2, '0')}`
+    : `${c.name}・${c.startPlace}・集合 ${c.assemble}・起跑 ${c.start}・限時 ${hrs}`;
   $('info').innerHTML = `
     <div class="box"><h3>集合與起跑</h3>集合 <b>${c.assemble}</b>，起跑 <b>${c.start}</b>（12/20 週日），限時 ${hrs}。<br>起點：${esc(c.startPlace)}；終點：${esc(c.finishPlace)}。<br>${esc(COMMON.rules[0])}。${src(c.sources[0])}</div>
     <div class="box"><h3>寄物</h3>寄物 <b>${c.baggage.drop.time}</b>：${esc(c.baggage.drop.where)}<br>領回 <b>${c.baggage.pickup.time}</b>：${esc(c.baggage.pickup.where)}<br>${esc(COMMON.rules[2])}。${src(c.sources[0])}</div>
@@ -193,7 +195,9 @@ async function loadWeather() {
     });
     $('wx').innerHTML = rows;
     const iS = h.time.findIndex(t => t.slice(11, 13) === c.start.slice(0, 2));
-    $('metaWx').textContent = iS >= 0 ? `起跑時預報 ${h.temperature_2m[iS]}°C・降雨機率 ${h.precipitation_probability[iS]}%` : '';
+    $('metaWx').textContent = iS < 0 ? '' : MOBILE
+      ? `${Math.round(h.temperature_2m[iS])}°C 降雨 ${h.precipitation_probability[iS]}%`
+      : `起跑時預報 ${h.temperature_2m[iS]}°C・降雨機率 ${h.precipitation_probability[iS]}%`;
     const now = new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     $('wxSrc').textContent = `市府附近・Open-Meteo 預報・取得於 ${now}`;
   } catch (e) {
