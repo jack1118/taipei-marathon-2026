@@ -86,6 +86,12 @@ main { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding:10px; max-
 .box.urgent { background:#fff7ed; }
 .box.urgent .last { color:#9a3412; font-weight:700; }
 .box.past { color:var(--mute); }
+.aid-lead { margin:0 0 6px; }
+table.aid th, table.aid td { text-align:center; padding:4px 6px; }
+table.aid th:first-child, table.aid td:first-child { text-align:left; white-space:nowrap; }
+table.aid td.yes { color:var(--aid); font-size:15px; }
+table.aid td.no { color:#b5bec5; }
+.aid-note { margin:6px 0 0; font-size:12.5px; color:var(--mute); }
 #profile { width:100%; height:110px; display:block; cursor:pointer; }
 #curPin { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:#c2410c; border:3px solid #fff; box-shadow:0 0 0 2px #c2410c, 0 2px 6px #0006; pointer-events:none; }
 #curKm { position:absolute; top:2px; transform:translateX(6px); font-size:11px; font-weight:700; color:#fff; background:#c2410c; border-radius:4px; padding:1px 5px; white-space:nowrap; pointer-events:none; }

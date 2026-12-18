@@ -225,6 +225,17 @@ function updateCursor(km) {
   lbl.classList.toggle('flip', f > .85);
 }
 
+// 補給表：每站都有的水和運動飲料寫在表上方，表格只標出各站額外供應
+const AID_COLS = [['海綿', '海綿'], ['食物', '食物'], ['鹽糖', '鹽糖'], ['果膠', 'Betery']];
+function aidTable(c) {
+  const has = (o, k) => o.items.some(i => i.startsWith(k));
+  const rows = c.aid.map(o => `<tr><td class="num">${o.km}</td>${AID_COLS.map(([, k]) => has(o, k) ? '<td class="yes" aria-label="有">●</td>' : '<td class="no" aria-label="無">·</td>').join('')}</tr>`).join('');
+  const special = c.aid.filter(o => o.items.some(i => i.includes('郭元益'))).map(o => o.km);
+  return `<p class="aid-lead">每站都有<b>水</b>和<b>運動飲料</b>，下表標出額外供應。</p>`
+    + `<table class="aid"><tr><th>公里（約）</th>${AID_COLS.map(([h]) => `<th>${h}</th>`).join('')}</tr>${rows}</table>`
+    + `<p class="aid-note">食物：香蕉、小番茄、餅乾等${special.length ? `；${special.join('、')} km 另有郭元益造型餅乾` : ''}。果膠：Betery 能量果膠。官方只公布公里數，實際位置以現場為準。</p>`;
+}
+
 // ---------- info ----------
 function renderInfo() {
   const c = S.course, hrs = `${Math.floor(c.limitMin / 60)} 小時${c.limitMin % 60 ? ` ${c.limitMin % 60} 分` : ''}`;
@@ -241,7 +252,7 @@ function renderInfo() {
     <div class="box"><h3>集合與起跑</h3>集合 <b>${c.assemble}</b>，起跑 <b>${c.start}</b>（12/20 週日），限時 ${hrs}。<br>起點：${esc(c.startPlace)}；終點：${esc(c.finishPlace)}。<br>${esc(COMMON.rules[0])}。${src(c.sources[0])}</div>
     <div class="box"><h3>寄物</h3>寄物 <b>${c.baggage.drop.time}</b>：${esc(c.baggage.drop.where)}<br>領回 <b>${c.baggage.pickup.time}</b>：${esc(c.baggage.pickup.where)}<br>${esc(COMMON.rules[2])}。${src(c.sources[0])}</div>
     <div class="box"><h3>關門時間</h3><table><tr><th>約</th><th>路口</th><th>時間</th></tr>${c.cutoffs.map(o => `<tr><td>${o.km} km</td><td>${esc(o.where)}</td><td><b>${o.time}</b></td></tr>`).join('')}</table>${esc(COMMON.rules[1])}。${src(c.sources[0])}</div>
-    <div class="box"><h3>補給站</h3><table><tr><th>約</th><th>供應</th></tr>${c.aid.map(o => `<tr><td>${o.km} km</td><td>${o.items.map(esc).join('、')}</td></tr>`).join('')}</table>官方只公布公里數，實際位置以現場為準。${src(c.sources[1])}</div>
+    <div class="box"><h3>補給站</h3>${aidTable(c)}${src(c.sources[1])}</div>
     <div class="box"><h3>路線與交通</h3>${esc(c.routeText)}<br>折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
   $('info').innerHTML = kitOpen ? kit + cards : cards + kit;
 }
