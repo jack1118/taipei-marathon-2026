@@ -87,6 +87,25 @@ main { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding:10px; max-
 .box.urgent .last { color:#9a3412; font-weight:700; }
 .box.past { color:var(--mute); }
 .aid-lead { margin:0 0 6px; }
+ol.tl { list-style:none; margin:0; padding:0; }
+ol.tl li { display:grid; grid-template-columns:52px 1fr; gap:8px; padding:6px 0; border-bottom:1px dashed var(--line); }
+ol.tl time { font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:17px; color:var(--brand); font-variant-numeric:tabular-nums; }
+ol.tl .what { font-weight:600; }
+ol.tl .where { font-size:12.5px; color:var(--mute); }
+ol.tl .warn { color:#b91c1c; }
+a.maplink { white-space:nowrap; font-weight:600; }
+ol.segs { list-style:none; margin:0; padding:0; }
+button.seg { display:grid; grid-template-columns:78px 1fr auto; align-items:center; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:7px 2px; font:inherit; color:inherit; cursor:pointer; min-height:40px; }
+button.seg:hover, button.seg:focus-visible { background:#f1f5f9; }
+button.seg .km { font-variant-numeric:tabular-nums; color:var(--mute); font-size:13px; }
+button.seg .go { color:var(--brand2); font-size:12px; }
+#wxChart svg { display:block; width:100%; height:auto; max-width:640px; margin:4px auto 0; }
+#wxChart text { font-size:11px; text-anchor:middle; font-family:system-ui,sans-serif; }
+#wxChart text.pp { fill:#1d4ed8; font-size:9.5px; } #wxChart text.tt { fill:#9a3412; font-weight:700; } #wxChart text.hr { fill:#55636d; } #wxChart text.mk { fill:#13212b; font-size:10px; font-weight:600; }
+.wx-legend { font-size:12px; color:var(--mute); padding:2px 12px 8px; text-align:center; }
+.wx-legend .sw { display:inline-block; width:12px; height:8px; margin-right:4px; vertical-align:middle; }
+.wx-legend .sw.bar { background:#93c5fd; border-radius:2px; } .wx-legend .sw.line { height:2px; background:#c2410c; }
+.wx-more summary { cursor:pointer; padding:8px 12px; font-size:13px; color:var(--brand2); }
 table.aid th, table.aid td { text-align:center; padding:4px 6px; }
 table.aid th:first-child, table.aid td:first-child { text-align:left; white-space:nowrap; }
 table.aid td.yes { color:var(--aid); font-size:15px; }

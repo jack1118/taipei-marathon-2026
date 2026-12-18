@@ -1,5 +1,6 @@
 import { computeHeadings, idxAtKm, stepIdx, panoFor, nearbyLandmarks, nearestIdx, pointAtKm, lerpAngle } from './lib.js';
 import { COURSES, COMMON } from './data/courses.js';
+import { ROADS } from './data/roads.js';
 import { GOOGLE_KEY } from './config.js';
 
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -236,6 +237,47 @@ function aidTable(c) {
     + `<p class="aid-note">食物：香蕉、小番茄、餅乾等${special.length ? `；${special.join('、')} km 另有郭元益造型餅乾` : ''}。果膠：Betery 能量果膠。官方只公布公里數，實際位置以現場為準。</p>`;
 }
 
+// 地點 → Google 地圖搜尋連結（括號裡是路段範圍就保留，是說明文字就去掉）
+function mapLink(where) {
+  const base = where.split('、')[0].replace(/（([^）]*)）/, (m, inner) => inner.includes('完賽') ? '' : ' ' + inner.replace(/－/g, ' '));
+  return `<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(base + ' 臺北市')}">地圖↗</a>`;
+}
+const addMin = (hhmm, m) => { const t = +hhmm.slice(0, 2) * 60 + +hhmm.slice(3) + m; return `${pad2(Math.floor(t / 60))}:${pad2(t % 60)}`; };
+
+// 比賽日早上時間軸：集合、寄物、鳴槍、關門、領回依時間排好（資料全取自競賽規程）
+function timelineCard(c, src) {
+  const [dropA, dropB] = c.baggage.drop.time.split('–'), [pickA, pickB] = c.baggage.pickup.time.split('–');
+  const ev = [
+    [dropA, '寄物開始', `${esc(c.baggage.drop.where)} ${mapLink(c.baggage.drop.where)}`],
+    [c.assemble, '集合', `${esc(c.startPlace)} ${mapLink(c.startPlace)}`],
+    [dropB, '<span class="warn">寄物截止</span>', ''],
+    [c.start, '<b>鳴槍</b>', ''],
+    [addMin(c.start, 15), '<span class="warn">超過 15 分鐘禁止出發</span>', ''],
+    [c.cutoffs[0].time, `第一個關門點 ${c.cutoffs[0].km}K`, esc(c.cutoffs[0].where)],
+    [pickA, '開始領回寄物', `${esc(c.baggage.pickup.where)} ${mapLink(c.baggage.pickup.where)}`],
+    [c.cutoffs.at(-1).time, '終點關門', esc(c.finishPlace)],
+    [pickB, '<span class="warn">寄物領回截止</span>', ''],
+  ].sort((a, b) => a[0].localeCompare(b[0]));
+  const rows = [];
+  for (const e of ev) {   // 同一時間的事件合併成一列
+    const last = rows.at(-1);
+    if (last && last[0] === e[0]) { last[1] += '・' + e[1]; if (e[2]) last[2] += (last[2] ? '<br>' : '') + e[2]; } else rows.push([...e]);
+  }
+  return `<div class="box tl-box"><h3>比賽日時間軸（12/20 週日）</h3><ol class="tl">${rows.map(([t, w, d]) => `<li><time>${t}</time><div><div class="what">${w}</div>${d ? `<div class="where">${d}</div>` : ''}</div></li>`).join('')}</ol>`
+    + `<p class="aid-note">${esc(COMMON.rules[2])}。${esc(COMMON.rules[1])}。</p>${src(c.sources[0])}</div>`;
+}
+
+// 路線：官方路口表整理出的路段，點一列就跳到該段起點
+function routeCard(c) {
+  // 顯示用：每段的終點接到下一段的起點（路段表在交界處留有吸附用的緩衝，不直接顯示）
+  const all = ROADS[c.id].map(([n, a, b], i, arr) => [n, a, i + 1 < arr.length ? arr[i + 1][1] : b]);
+  const segs = all.filter(([, a, b]) => b - a >= 0.1);
+  const rows = segs.map(([n, a, b]) => `<li><button type="button" class="seg" data-km="${a}"><span class="km">${(+a).toFixed(1)}–${(+b).toFixed(1)}</span><span class="nm">${esc(n)}</span><span class="go" aria-hidden="true">▶</span></button></li>`).join('');
+  return `<div class="box"><h3>路線 <small class="muted">點路名可跳到該段</small></h3><ol class="segs">${rows}</ol>`
+    + `<p class="aid-note">折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。公里數依官方各路口管制時間表整理，為約略值。</p>`
+    + `<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
+}
+
 // ---------- info ----------
 function renderInfo() {
   const c = S.course, hrs = `${Math.floor(c.limitMin / 60)} 小時${c.limitMin % 60 ? ` ${c.limitMin % 60} 分` : ''}`;
@@ -249,11 +291,10 @@ function renderInfo() {
     : `<div class="box past"><h3>賽前領物（已結束）</h3>${esc(COMMON.pickupKit.noRaceDay)}。${src(COMMON.pickupKit.source)}</div>`;
   // 依日期排序：領物截止前領物排第一；之後集合、寄物、關門在前，領物移到最後
   const cards = `
-    <div class="box"><h3>集合與起跑</h3>集合 <b>${c.assemble}</b>，起跑 <b>${c.start}</b>（12/20 週日），限時 ${hrs}。<br>起點：${esc(c.startPlace)}；終點：${esc(c.finishPlace)}。<br>${esc(COMMON.rules[0])}。${src(c.sources[0])}</div>
-    <div class="box"><h3>寄物</h3>寄物 <b>${c.baggage.drop.time}</b>：${esc(c.baggage.drop.where)}<br>領回 <b>${c.baggage.pickup.time}</b>：${esc(c.baggage.pickup.where)}<br>${esc(COMMON.rules[2])}。${src(c.sources[0])}</div>
+    ${timelineCard(c, src)}
     <div class="box"><h3>關門時間</h3><table><tr><th>約</th><th>路口</th><th>時間</th></tr>${c.cutoffs.map(o => `<tr><td>${o.km} km</td><td>${esc(o.where)}</td><td><b>${o.time}</b></td></tr>`).join('')}</table>${esc(COMMON.rules[1])}。${src(c.sources[0])}</div>
     <div class="box"><h3>補給站</h3>${aidTable(c)}${src(c.sources[1])}</div>
-    <div class="box"><h3>路線與交通</h3>${esc(c.routeText)}<br>折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
+    ${routeCard(c)}`;
   $('info').innerHTML = kitOpen ? kit + cards : cards + kit;
 }
 
@@ -278,6 +319,24 @@ setInterval(tickClock, 1000);
 
 // ---------- weather ----------
 const pad2 = n => String(n).padStart(2, '0');
+// 天氣圖：長條＝降雨機率，折線＝氣溫，標出鳴槍與關門時間（SVG 等比例縮放，字不會變形）
+function weatherChart(h, from, to, c) {
+  const pts = h.time.map((t, i) => [+t.slice(11, 13), i]).filter(([hr]) => hr >= from && hr <= to);
+  if (pts.length < 2) return '';
+  const W = 360, H = 170, L = 8, R = 8, T = 22, B = 26, n = pts.length, slot = (W - L - R) / n;
+  const temps = pts.map(([, i]) => Math.round(Number(h.temperature_2m[i]))), pps = pts.map(([, i]) => Math.round(Number(h.precipitation_probability[i])));
+  const tMin = Math.min(...temps) - 1, tMax = Math.max(...temps) + 1, yT = t => T + 6 + (tMax - t) / (tMax - tMin || 1) * 46, plotB = H - B;
+  const cx = k => L + slot * (k + 0.5), xAt = hhmm => L + slot * ((+hhmm.slice(0, 2) + +hhmm.slice(3) / 60) - pts[0][0] + 0.5);
+  let g = '';
+  pps.forEach((v, k) => { const bh = Math.max(0, v) / 100 * (plotB - T - 70); g += `<rect x="${cx(k) - slot * 0.32}" y="${plotB - bh}" width="${slot * 0.64}" height="${bh}" rx="3" fill="#93c5fd"/><text x="${cx(k)}" y="${plotB - bh - 3}" class="pp">${isFinite(v) ? v : ''}%</text>`; });
+  g += `<polyline points="${temps.map((t, k) => `${cx(k)},${yT(t)}`).join(' ')}" fill="none" stroke="#c2410c" stroke-width="2"/>`;
+  temps.forEach((t, k) => { g += `<circle cx="${cx(k)}" cy="${yT(t)}" r="3" fill="#c2410c"/><text x="${cx(k)}" y="${yT(t) - 7}" class="tt">${t}°</text>`; });
+  pts.forEach(([hr], k) => { g += `<text x="${cx(k)}" y="${H - 9}" class="hr">${pad2(hr)}</text>`; });
+  const endT = addMin(c.start, c.limitMin);
+  [[c.start, '鳴槍'], [endT, '關門']].forEach(([t, lab]) => { const x = xAt(t); if (x < L || x > W - R) return; g += `<line x1="${x}" x2="${x}" y1="${T - 6}" y2="${plotB}" stroke="#13212b" stroke-dasharray="3 3" stroke-opacity=".55"/><text x="${x}" y="${T - 9}" class="mk">${lab} ${t}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="比賽時段逐時氣溫與降雨機率">${g}</svg><div class="wx-legend"><span class="sw bar"></span>降雨機率　<span class="sw line"></span>氣溫</div>`;
+}
+
 async function loadWeather() {
   const c = S.course, from = +c.assemble.slice(0, 2) - 1, to = Math.ceil(+c.start.slice(0, 2) + c.limitMin / 60);
   const u = 'https://api.open-meteo.com/v1/forecast?latitude=25.0375&longitude=121.5625&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,wind_speed_10m&timezone=Asia%2FTaipei&start_date=2026-12-20&end_date=2026-12-20';
@@ -293,6 +352,7 @@ async function loadWeather() {
       rows += `<tr><td>${t.slice(11)}</td><td>${n(h.temperature_2m[i])}°C</td><td>${n(h.apparent_temperature[i])}°C</td><td>${n(h.relative_humidity_2m[i])}%</td><td>${n(h.precipitation_probability[i])}%</td><td>${n(h.wind_speed_10m[i])} km/h</td></tr>`;
     });
     $('wx').innerHTML = rows;
+    $('wxChart').innerHTML = weatherChart(h, from, to, c);
     // 比賽時段摘要；降雨機率高時附上準備建議（一般建議，非大會規定）
     const idx = h.time.map((t, i) => [+t.slice(11, 13), i]).filter(([hr]) => hr >= from && hr <= to).map(([, i]) => i);
     const vals = k => idx.map(i => Math.round(Number(h[k][i]))).filter(isFinite);
@@ -308,6 +368,7 @@ async function loadWeather() {
   } catch (e) {
     $('wx').innerHTML = '<tr><td class="muted">天氣暫時無法取得，請稍後重新整理，或查看中央氣象署。</td></tr>';
     $('wxNote').innerHTML = '';
+    $('wxChart').innerHTML = '';
     $('metaWx').textContent = '';
   }
 }
@@ -442,6 +503,11 @@ async function setCourse(id) {
 }
 
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setCourse(b.dataset.course));
+$('info').addEventListener('click', e => {
+  const b = e.target.closest('button.seg'); if (!b) return;
+  togglePlay(false); go(idxAtKm(S.R, +b.dataset.km));
+  document.querySelector('.sv-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 $('slider').oninput = e => { togglePlay(false); go(+e.target.value); };
 $('prev').onclick = () => { togglePlay(false); go(stepIdx(S.R, S.idx, -1, S.step), 700); };
 $('next').onclick = () => { togglePlay(false); go(stepIdx(S.R, S.idx, 1, S.step), 700); };
