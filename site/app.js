@@ -4,7 +4,6 @@ import { ROADS } from './data/roads.js';
 import { GOOGLE_KEY } from './config.js';
 
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-const REPO = 'https://github.com/jack1118/taipei-marathon-2026';
 // 沿線地標：座標取自 Google Maps 地點搜尋（2026-12-18）
 const LANDMARKS = [
   ['北門', 121.51123, 25.047725], ['總統府', 121.5119507, 25.0399991], ['景福門', 121.5176437, 25.0390558],
@@ -79,9 +78,6 @@ function showStreetView(p, h) {
   box.hidden = !!pano;
   if (!pano) { ensureSvMap(); if (wasHidden) requestAnimationFrame(fitSvMap); setRunner([p[0], p[1]]); }
   frames.forEach(f => f.style.visibility = pano ? 'visible' : 'hidden');
-  const c = S.course;
-  const body = `組別：${c.name}\n位置：${p[2].toFixed(2)} km\n照片 ID：${pano ? pano[1] : '（無）'}\n問題：`;
-  $('report').href = `${REPO}/issues/new?title=${encodeURIComponent(`街景回報 ${c.name} ${p[2].toFixed(2)} km`)}&body=${encodeURIComponent(body)}`;
   if (!pano) return Promise.resolve();
   const front = [...frames].find(f => f.style.opacity === '1'), back = [...frames].find(f => f !== front);
   const src = `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(GOOGLE_KEY)}&pano=${pano[1]}&location=${p[1]},${p[0]}&heading=${h}&pitch=0&fov=80&language=zh-TW`;
