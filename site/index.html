@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 臺北馬拉松 實境路線（非官方）</title>
+<meta name="description" content="用 Google 官方街景沿路看一遍 2026 臺北馬拉松全馬、半馬路線，附大會寄物、起跑、關門、補給資訊與比賽當天天氣預報。非官方網站。">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1>2026 臺北馬拉松 實境路線</h1>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-course="full">全馬 42K</button>
+      <button role="tab" data-course="half">半馬 21K</button>
+    </div>
+  </div>
+  <div class="meta"><span id="metaStart"></span><span id="metaWx"></span></div>
+</header>
+<div class="notice">非官方網站，一切以<a href="https://www.taipeicitymarathon.com/" target="_blank" rel="noopener">臺北馬拉松官網</a>公告為準。路線取自往年實跑軌跡，已對照 2026 官方關門點（<a href="#validation">驗證說明</a>）。大會資料截至 <span id="updatedAt"></span>。</div>
+
+<main>
+  <section class="card sv-card">
+    <h2>實景街景 <small><span id="svInfo"></span> <span id="svDate"></span></small></h2>
+    <div id="sv"></div>
+    <div class="sv-foot"><a id="report" target="_blank" rel="noopener">這張街景不對？回報</a></div>
+  </section>
+
+  <div class="maps">
+    <section class="card">
+      <h2>全貌 <small>拖拉紅點可跳到任一點</small></h2>
+      <div id="overview"></div>
+    </section>
+    <details class="card follow-card" id="followBox" open>
+      <summary><h2>跑者視角 <small id="nearLm"></small></h2></summary>
+      <div id="follow"></div>
+    </details>
+  </div>
+
+  <section class="card controls-card">
+    <div class="controls">
+      <button id="prev" aria-label="上一步">◄</button>
+      <button id="play" class="primary">▶ 沿路播放</button>
+      <button id="next" aria-label="下一步">►</button>
+      <label>每步
+        <select id="step">
+          <option value="20" selected>20 m</option>
+          <option value="50">50 m</option>
+          <option value="200">200 m</option>
+        </select>
+      </label>
+      <span id="kmLabel">0.00 km</span>
+      <input id="slider" type="range" min="0" value="0" aria-label="公里位置">
+    </div>
+    <svg id="profile" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-label="海拔剖面，綠點為補給站，紅線為關門點"></svg>
+    <div class="legend"><span class="dot aid"></span>補給站（約略位置，以現場為準）<span class="bar cut"></span>關門點與時間</div>
+  </section>
+
+  <section class="card info" id="info"></section>
+
+  <section class="card">
+    <h2>比賽當天逐時天氣 <small id="wxSrc"></small></h2>
+    <table id="wx"><tr><td class="muted">載入中…</td></tr></table>
+  </section>
+
+  <section class="card" id="validation">
+    <h2>路線怎麼來的 <small>資料說明</small></h2>
+    <div class="pad" id="validationText"></div>
+  </section>
+</main>
+
+<footer>
+  <p>非官方網站，與臺北市政府、中華民國路跑協會無關；大會資訊以 <a href="https://www.taipeicitymarathon.com/" target="_blank" rel="noopener">taipeicitymarathon.com</a> 為準。</p>
+  <p>街景 © Google；地圖 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>、<a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>、<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>；天氣 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。原始碼：<a href="https://github.com/jack1118/taipei-marathon-2026" target="_blank" rel="noopener">GitHub</a>。</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

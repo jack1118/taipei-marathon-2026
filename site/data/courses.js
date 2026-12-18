@@ -60,7 +60,8 @@ export const COURSES = {
       { km: 10, items: [...SPONGE, '食物（香蕉、小番茄、郭元益造型餅乾等）'] }, { km: 12.5, items: SPONGE },
       { km: 15, items: FOOD }, { km: 17.5, items: SPONGE }, { km: 20, items: FOOD },
     ],
-    turnaround: { where: '杭州南路（過金華街口後折返）', km: null },
+    // 5.84 km：官網秩序冊「各路口管制時間表」第 22 項「杭州南路52之2號(折返點) 5.84KM」（ck_imgs 手冊 p83）
+    turnaround: { where: '杭州南路52之2號（過金華街口後折返）', km: 5.84 },
     routeText: '市民廣場 → 仁愛路 → 中山南路 → 信義路 → 杭州南路（過金華街口後折返）→ 愛國東路 → 中山南路 → 中山北路一至三段 → 中山橋 → 中山北路四段 → 北安路 → 明水路 → 樂群一路 → 堤頂大道 → 南京東路六段 → 麥帥一橋 → 南京東路五至四段（終點）',
     sources: [REG, SUPPLY, MAP],
   },
