@@ -16,7 +16,7 @@ const $ = id => document.getElementById(id);
 const MOBILE = matchMedia('(max-width: 900px)').matches;
 // 手機預設每步 200 m：嵌入式街景每換一格約 300 KB，全馬 20 m 一步約 680 MB
 const MAP_LOCALE = { 'CooperativeGesturesHandler.MobileHelpText': '用兩指移動地圖', 'CooperativeGesturesHandler.WindowsHelpText': '按住 Ctrl 再捲動來縮放地圖', 'CooperativeGesturesHandler.MacHelpText': '按住 ⌘ 再捲動來縮放地圖' };
-const S = { course: null, R: [], H: [], P: [], idx: 0, playing: false, step: MOBILE ? 200 : 20 };
+const S = { course: null, R: [], H: [], P: [], pois: [], idx: 0, playing: false, step: MOBILE ? 200 : 20 };
 let overview, follow, ovMarker, fMarker;
 const mapsReady = [];
 
@@ -83,12 +83,34 @@ function headingAtKm(km) {
   const t = (km - S.R[i][2]) / ((S.R[j][2] - S.R[i][2]) || 1);
   return lerpAngle(S.H[i], S.H[j], Math.max(0, Math.min(1, t)));
 }
+// 補給站、關門點、折返點：接近時跳出提示，播放經過時放慢
+function buildPois() {
+  const c = S.course;
+  return [
+    ...c.aid.map(o => ({ km: o.km, kind: 'aid', title: `補給站・約 ${o.km} km`, sub: o.items.join('、') })),
+    ...c.cutoffs.slice(0, -1).map(o => ({ km: o.km, kind: 'cut', title: `關門點・約 ${o.km} km`, sub: `${o.time} 前通過・${o.where}` })),
+    { km: c.turnaround.km, kind: 'turn', title: `折返點・約 ${c.turnaround.km} km`, sub: c.turnaround.where },
+  ].sort((a, b) => a.km - b.km);
+}
+let calloutKey = '';
+function updateCallout(km) {
+  const el = $('poiCallout'); if (!el) return;
+  const poi = S.pois.find(p => km >= p.km - 0.15 && km <= p.km + 0.05);
+  const key = poi ? poi.kind + poi.km : '';
+  if (key === calloutKey) return;
+  calloutKey = key;
+  if (!poi) { el.classList.remove('show'); return; }
+  el.className = poi.kind;
+  el.innerHTML = `${esc(poi.title)}<small>${esc(poi.sub)}</small>`;
+  requestAnimationFrame(() => el.classList.add('show'));
+}
 function placeCamera(km) {
   const q = pointAtKm(S.R, km), ll = [q[0], q[1]];
   fMarker && fMarker.setLngLat(ll);
   ovMarker && ovMarker.setLngLat(ll);
   follow && follow.jumpTo({ center: ll, bearing: headingAtKm(km), offset: followOffset() });
   updateCursor(km);
+  updateCallout(km);
 }
 function glide(fromKm, toKm, ms, linear) {
   const tok = ++glideTok, t0 = performance.now();
@@ -119,8 +141,10 @@ function togglePlay(force) {
   if (!S.playing) return;
   (async function loop() {
     while (S.playing && S.idx < S.R.length - 1) {
-      const t0 = Date.now(), interval = S.step <= 50 ? 1200 : 2000;
-      await go(stepIdx(S.R, S.idx, 1, S.step), interval, true);
+      const next = stepIdx(S.R, S.idx, 1, S.step), fromKm = S.R[S.idx][2], toKm = S.R[next][2];
+      const near = S.pois.some(p => p.km >= fromKm - 0.05 && p.km <= toKm + 0.15);
+      const t0 = Date.now(), interval = (S.step <= 50 ? 1200 : 2000) * (near ? 2.5 : 1);
+      await go(next, interval, true);
       const wait = interval - (Date.now() - t0);
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
     }
@@ -167,9 +191,8 @@ function updateCursor(km) {
 function renderInfo() {
   const c = S.course, hrs = `${Math.floor(c.limitMin / 60)} 小時${c.limitMin % 60 ? ` ${c.limitMin % 60} 分` : ''}`;
   const src = s => `<div class="src">出處：<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`;
-  $('metaStart').textContent = MOBILE
-    ? `起跑 ${c.start}・限時 ${Math.floor(c.limitMin / 60)}:${String(c.limitMin % 60).padStart(2, '0')}`
-    : `${c.name}・${c.startPlace}・集合 ${c.assemble}・起跑 ${c.start}・限時 ${hrs}`;
+  $('metaStart').innerHTML = `12/20 鳴槍 <b>${c.start}</b>・限時 <b>${Math.floor(c.limitMin / 60)}:${String(c.limitMin % 60).padStart(2, '0')}</b>`;
+  tickClock();
   $('info').innerHTML = `
     <div class="box"><h3>集合與起跑</h3>集合 <b>${c.assemble}</b>，起跑 <b>${c.start}</b>（12/20 週日），限時 ${hrs}。<br>起點：${esc(c.startPlace)}；終點：${esc(c.finishPlace)}。<br>${esc(COMMON.rules[0])}。${src(c.sources[0])}</div>
     <div class="box"><h3>寄物</h3>寄物 <b>${c.baggage.drop.time}</b>：${esc(c.baggage.drop.where)}<br>領回 <b>${c.baggage.pickup.time}</b>：${esc(c.baggage.pickup.where)}<br>${esc(COMMON.rules[2])}。${src(c.sources[0])}</div>
@@ -178,6 +201,25 @@ function renderInfo() {
     <div class="box"><h3>賽前領物</h3>${esc(COMMON.pickupKit.time)}<br>${esc(COMMON.pickupKit.where)}<br><b>${esc(COMMON.pickupKit.noRaceDay)}</b>。${src(COMMON.pickupKit.source)}</div>
     <div class="box"><h3>路線與交通</h3>${esc(c.routeText)}<br>折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
 }
+
+// 起跑倒數：鳴槍前顯示「距鳴槍」，比賽中顯示「已開跑」，限時過後顯示「賽事已結束」
+function tickClock() {
+  const c = S.course; if (!c) return;
+  const start = new Date(`2026-12-20T${c.start}:00+08:00`).getTime(), now = Date.now();
+  const pad = n => String(n).padStart(2, '0');
+  const hms = s => `${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  let label, html;
+  if (now < start) {
+    const s = Math.floor((start - now) / 1000), d = Math.floor(s / 86400);
+    label = '距鳴槍'; html = (d ? `${d}<i>天</i>` : '') + hms(s);
+  } else if (now < start + c.limitMin * 60000) {
+    const s = Math.floor((now - start) / 1000);
+    label = '已開跑'; html = `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  } else { label = ''; html = '<i>賽事已結束</i>'; }
+  $('clockLabel').textContent = label;
+  $('clock').innerHTML = html;
+}
+setInterval(tickClock, 1000);
 
 // ---------- weather ----------
 async function loadWeather() {
@@ -195,9 +237,8 @@ async function loadWeather() {
     });
     $('wx').innerHTML = rows;
     const iS = h.time.findIndex(t => t.slice(11, 13) === c.start.slice(0, 2));
-    $('metaWx').textContent = iS < 0 ? '' : MOBILE
-      ? `${Math.round(h.temperature_2m[iS])}°C 降雨 ${h.precipitation_probability[iS]}%`
-      : `起跑時預報 ${h.temperature_2m[iS]}°C・降雨機率 ${h.precipitation_probability[iS]}%`;
+    const tC = Math.round(Number(h.temperature_2m[iS])), pp = Math.round(Number(h.precipitation_probability[iS]));
+    $('metaWx').innerHTML = iS < 0 || !isFinite(tC) ? '' : `<b>${tC}°C</b> 降雨 <b>${isFinite(pp) ? pp : '—'}%</b>`;
     const now = new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     $('wxSrc').textContent = `市府附近・Open-Meteo 預報・取得於 ${now}`;
   } catch (e) {
@@ -207,13 +248,20 @@ async function loadWeather() {
 }
 
 // ---------- maps ----------
-function addRouteLayers(map, width) {
+function addRouteLayers(map, width, lane = false) {
   map.addSource('route', { type: 'geojson', data: line(S.R) });
-  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': width + 3 } });
-  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#c2410c', 'line-width': width } });
+  if (lane) {
+    // 跑者視角：路線畫成鋪在路面上的半透明藍色賽道（寬度隨縮放變化，約一個車道寬），中央白色虛線
+    const w = ['interpolate', ['exponential', 2], ['zoom'], 14, 3, 17, 14, 19, 56, 21, 224];
+    map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1d6fd1', 'line-opacity': 0.5, 'line-width': w } });
+    map.addLayer({ id: 'route-dash', type: 'line', source: 'route', paint: { 'line-color': '#ffffff', 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 1, 19, 3], 'line-dasharray': [3, 3] } });
+  } else {
+    map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': width + 3 } });
+    map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#c2410c', 'line-width': width } });
+  }
   map.addSource('marks', { type: 'geojson', data: fc([]) });
   // 標籤互相避讓：起點/終點/折返優先，其次公里數，關門標籤最後（被擋到的放大地圖才出現）
-  map.addLayer({ id: 'marks', type: 'symbol', source: 'marks', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': false, 'text-padding': 1, 'symbol-sort-key': ['case', ['has', 'cut'], 3, ['in', 'K', ['get', 't']], 2, 1] }, paint: { 'text-color': ['case', ['has', 'cut'], '#b91c1c', '#13212b'], 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+  map.addLayer({ id: 'marks', type: 'symbol', source: 'marks', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': false, 'text-padding': 1, 'symbol-sort-key': ['case', ['has', 'aid'], 4, ['has', 'cut'], 3, ['in', 'K', ['get', 't']], 2, 1] }, paint: { 'text-color': ['case', ['has', 'aid'], '#15803d', ['has', 'cut'], '#b91c1c', '#13212b'], 'text-halo-color': '#fff', 'text-halo-width': 2 } });
 }
 function addLandmarkLayers(map, big) {
   map.addSource('lm', { type: 'geojson', data: fc(big ? [] : LANDMARKS.map(([t, x, y]) => pt([x, y], { t }))) });
@@ -227,6 +275,8 @@ function courseMarks() {
   // 關門點（位置依官方公里數在軌跡上推算）
   c.cutoffs.slice(0, -1).forEach(o => { const q = R[idxAtKm(R, o.km)]; f.push(pt([q[0], q[1]], { t: `關門 ${o.time}`, cut: 1 })); });
   const tp = R[idxAtKm(R, c.turnaround.km)]; f.push(pt([tp[0], tp[1]], { t: '折返' }));
+  // 補給站（位置依官方公里數在軌跡上推算）
+  c.aid.forEach(o => { const q = R[idxAtKm(R, o.km)]; f.push(pt([q[0], q[1]], { t: `補給 ${o.km}K`, aid: 1 })); });
   return fc(f);
 }
 function applyCourseToMaps() {
@@ -276,13 +326,15 @@ function initMaps() {
       follow.setPaintProperty(id, 'text-halo-width', 2);
     });
     follow.setSky({ 'sky-color': '#bcd9ee', 'horizon-color': '#e9eff3', 'fog-color': '#e9eff3', 'fog-ground-blend': 0.35, 'horizon-fog-blend': 0.6, 'sky-horizon-blend': 0.5, 'atmosphere-blend': 0 });
-    addRouteLayers(follow, 7);
+    addRouteLayers(follow, 7, true);
     addLandmarkLayers(follow, true);
     applyCourseToMaps();
     updatePositionUI(S.idx);
   });
   follow.on('click', e => { togglePlay(false); go(nearestIdx(S.R, e.lngLat)); });
   fMarker = new maplibregl.Marker({ color: '#c2410c' }).setLngLat([p0[0], p0[1]]).addTo(follow);
+  const co = document.createElement('div'); co.id = 'poiCallout'; co.setAttribute('aria-live', 'polite');
+  $('follow').parentElement.append(co);
 }
 
 // ---------- course ----------
@@ -300,6 +352,7 @@ async function setCourse(id) {
     return;
   }
   Object.assign(S, { course: COURSES[id], R, P, H: computeHeadings(R, 60), idx: 0 });
+  S.pois = buildPois(); calloutKey = '';
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.course === id)));
   const url = new URL(location.href); url.searchParams.set('c', id); history.replaceState(null, '', url);
   $('slider').max = R.length - 1;
@@ -307,7 +360,9 @@ async function setCourse(id) {
   drawProfile();
   if (!overview) initMaps(); else applyCourseToMaps();
   loadWeather();
-  await go(0);
+  // 網址可帶 ?km=12.5 直接開在指定位置（方便分享某一段）
+  const km0 = parseFloat(new URLSearchParams(location.search).get('km'));
+  await go(isFinite(km0) ? idxAtKm(R, km0) : 0);
 }
 
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setCourse(b.dataset.course));
@@ -320,6 +375,8 @@ $('step').value = String(S.step);
 // 手機版面：跑者視角全寬，全貌縮成右上角小窗（點小窗放大、可拖紅點；再點「縮小」收回）；海拔圖移出固定控制列
 // 小窗只看路線和紅點；放大後才顯示地標
 function showOverviewLandmarks(on) {
+  // 小窗只看路線、紅點和主要標示；補給站標籤放大後才出現
+  if (overview.getLayer('marks')) overview.setFilter('marks', on ? null : ['!', ['has', 'aid']]);
   ['lm-dot', 'lm-label'].forEach(id => overview.getLayer(id) && overview.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
 }
 function setInset(big) {

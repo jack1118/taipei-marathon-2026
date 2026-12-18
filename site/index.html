@@ -7,20 +7,25 @@
 <meta name="description" content="用 Google 官方街景沿路看一遍 2026 臺北馬拉松全馬、半馬路線，附大會寄物、起跑、關門、補給資訊與比賽當天天氣預報。非官方網站。">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&text=臺北馬拉松實境路線非官方全半距鳴槍已開跑賽事結束天限時降雨&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <div class="title">
-    <h1>2026 臺北馬拉松 實境路線</h1>
+    <h1>臺北馬拉松 實境路線<span class="unofficial">非官方</span></h1>
     <div class="tabs" role="tablist">
-      <button role="tab" data-course="full">全馬 42K</button>
-      <button role="tab" data-course="half">半馬 21K</button>
+      <button role="tab" data-course="full">全馬</button>
+      <button role="tab" data-course="half">半馬</button>
     </div>
   </div>
-  <div class="meta"><span id="metaStart"></span><span id="metaWx"></span></div>
+  <div class="row2">
+    <div class="clock"><span class="l" id="clockLabel">距鳴槍</span><span class="t" id="clock"></span></div>
+    <div class="meta"><span id="metaStart"></span><span id="metaWx"></span></div>
+  </div>
 </header>
-<div class="notice">非官方網站，一切以<a href="https://www.taipeicitymarathon.com/" target="_blank" rel="noopener">臺北馬拉松官網</a>公告為準。</div>
 
 <main>
   <section class="card sv-card">
@@ -67,10 +72,6 @@
   </section>
 </main>
 
-<footer>
-  <p>非官方網站，與臺北市政府、中華民國路跑協會無關；大會資訊以 <a href="https://www.taipeicitymarathon.com/" target="_blank" rel="noopener">taipeicitymarathon.com</a> 為準。</p>
-  <p>街景 © Google；地圖 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>、<a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>、<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>；天氣 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。原始碼：<a href="https://github.com/jack1118/taipei-marathon-2026" target="_blank" rel="noopener">GitHub</a>。</p>
-</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>
