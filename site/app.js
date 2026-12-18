@@ -133,6 +133,28 @@ function updateHud(km) {
   el.innerHTML = `<div class="now"><b>${km.toFixed(1)}</b><span>km</span></div>`
     + (next && !document.getElementById('poiCallout')?.classList.contains('aid') ? `<div class="aid">${ICON.water}<b>${(next.km - km).toFixed(1)}</b><span>km</span></div>` : '');
 }
+// 跑者視角的天空跟著比賽當天鳴槍時的預報走：晴＝淡藍、陰＝灰、下雨＝深灰＋雨絲
+const SKY = {
+  clear: { sky: '#bcd9ee', fog: '#e9eff3' },
+  cloudy: { sky: '#c3ccd4', fog: '#e6e9ec' },
+  drizzle: { sky: '#a7b1ba', fog: '#d9dde0' },
+  rain: { sky: '#939ea8', fog: '#d0d5d9' },
+};
+let skyReady = false, skyKind = 'clear';
+function skyKindOf(code, cloud, pp) {
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 'rain';
+  if ((code >= 51 && code <= 57) || pp >= 60) return 'drizzle';
+  if (code >= 2 || cloud >= 70) return 'cloudy';
+  return 'clear';
+}
+function applySky() {
+  const k = SKY[skyKind];
+  const rain = $('rain'); if (rain) rain.className = skyKind === 'rain' || skyKind === 'drizzle' ? skyKind : '';
+  // 地平線與遠方圖資之間沒有東西可畫（透明），底色填霧的顏色，天空再一路漸層到同色，就不會出現一條硬邊
+  $('follow').style.background = k.fog;
+  if (!skyReady) return;
+  follow.setSky({ 'sky-color': k.sky, 'horizon-color': k.fog, 'fog-color': k.fog, 'fog-ground-blend': 0.5, 'horizon-fog-blend': 1, 'sky-horizon-blend': 1, 'atmosphere-blend': 0 });
+}
 let calloutKey = '';
 function updateCallout(km) {
   const el = $('poiCallout'); if (!el) return;
@@ -371,7 +393,7 @@ function weatherChart(h, from, to, c) {
 
 async function loadWeather() {
   const c = S.course, from = +c.assemble.slice(0, 2) - 1, to = Math.ceil(+c.start.slice(0, 2) + c.limitMin / 60);
-  const u = 'https://api.open-meteo.com/v1/forecast?latitude=25.0375&longitude=121.5625&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,wind_speed_10m&timezone=Asia%2FTaipei&start_date=2026-12-20&end_date=2026-12-20';
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=25.0375&longitude=121.5625&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,wind_speed_10m,weather_code,cloud_cover&timezone=Asia%2FTaipei&start_date=2026-12-20&end_date=2026-12-20';
   try {
     const r = await fetch(u);
     if (!r.ok) throw new Error(r.status);
@@ -394,6 +416,7 @@ async function loadWeather() {
       + (Math.max(...PP) >= 60 ? `<div class="tip">預報可能下雨，準備建議：起跑前穿輕便雨衣保暖、容易摩擦的部位擦防磨膏、寄物袋多放一雙乾襪子和毛巾。</div>` : '') : '';
     const iS = h.time.findIndex(t => t.slice(11, 13) === c.start.slice(0, 2));
     const tC = Math.round(Number(h.temperature_2m[iS])), pp = Math.round(Number(h.precipitation_probability[iS]));
+    if (iS >= 0) { skyKind = skyKindOf(Number(h.weather_code[iS]), Number(h.cloud_cover[iS]), pp); applySky(); }
     const gw = $('glanceWx');
     if (gw) { gw.hidden = iS < 0 || !isFinite(tC); gw.classList.toggle('rain', pp >= 60);
       gw.innerHTML = `<span class="k">鳴槍時天氣</span><b>${tC}°C</b>・${pp >= 60 ? '預報有雨，帶輕便雨衣' : pp >= 30 ? `降雨機率 ${pp}%` : '降雨機率低'}`; }
@@ -487,7 +510,7 @@ function initMaps() {
       follow.setLayoutProperty(id, 'text-field', ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name']]);
       follow.setPaintProperty(id, 'text-halo-width', 2);
     });
-    follow.setSky({ 'sky-color': '#bcd9ee', 'horizon-color': '#e9eff3', 'fog-color': '#e9eff3', 'fog-ground-blend': 0.35, 'horizon-fog-blend': 0.6, 'sky-horizon-blend': 0.5, 'atmosphere-blend': 0 });
+    skyReady = true; applySky();
     addRouteLayers(follow, 7, true);
     follow.addSource('me', { type: 'geojson', data: pt([S.R[S.idx][0], S.R[S.idx][1]]) });
     follow.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 16, 'circle-color': '#c2410c', 'circle-opacity': 0.25, 'circle-pitch-alignment': 'map' } });
@@ -501,6 +524,8 @@ function initMaps() {
   const co = document.createElement('div'); co.id = 'poiCallout'; co.setAttribute('aria-live', 'polite');
   const hud = document.createElement('div'); hud.id = 'hud'; hud.setAttribute('aria-hidden', 'true');
   $('follow').parentElement.append(hud);
+  const rain = document.createElement('div'); rain.id = 'rain'; rain.setAttribute('aria-hidden', 'true');
+  $('follow').append(rain); applySky();
   $('follow').parentElement.append(co);
 }
 
