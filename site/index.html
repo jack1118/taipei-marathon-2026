@@ -20,7 +20,7 @@
   </div>
   <div class="meta"><span id="metaStart"></span><span id="metaWx"></span></div>
 </header>
-<div class="notice">非官方網站，一切以<a href="https://www.taipeicitymarathon.com/" target="_blank" rel="noopener">臺北馬拉松官網</a>公告為準。路線取自往年實跑軌跡，已對照部分 2026 官方關門點與折返點（<a href="#validation">驗證說明</a>）。大會資料截至 <span id="updatedAt"></span>。</div>
+<details class="notice" id="noticeBox" open><summary>非官方網站，一切以<a href="https://www.taipeicitymarathon.com/" target="_blank" rel="noopener">臺北馬拉松官網</a>公告為準。<span class="more-hint">（說明）</span></summary>路線取自往年實跑軌跡，已對照部分 2026 官方關門點與折返點（<a href="#validation">驗證說明</a>）。大會資料截至 <span id="updatedAt"></span>。<span id="dataNote"></span></details>
 
 <main>
   <section class="card sv-card">
@@ -45,9 +45,9 @@
       <button id="prev" aria-label="上一步">◄</button>
       <button id="play" class="primary">▶ 沿路播放</button>
       <button id="next" aria-label="下一步">►</button>
-      <label>每步
-        <select id="step">
-          <option value="20" selected>20 m</option>
+      <label><span class="lbl">每步</span>
+        <select id="step" aria-label="每步距離">
+          <option value="20" selected>20 m（較耗流量）</option>
           <option value="50">50 m</option>
           <option value="200">200 m</option>
         </select>

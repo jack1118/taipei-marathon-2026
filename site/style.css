@@ -12,6 +12,10 @@ header .meta { font-size:13px; opacity:.9; margin-top:6px; display:flex; flex-wr
 .tabs button[aria-selected=true] { background:#fff; color:var(--ink); font-weight:700; }
 .notice { background:#fff4cc; color:#4a3700; font-size:12.5px; padding:6px 14px; line-height:1.5; }
 .notice a { color:#4a3700; }
+.notice summary { cursor:pointer; list-style:none; }
+.notice summary::-webkit-details-marker { display:none; }
+.notice[open] .more-hint { display:none; }
+.more-hint { text-decoration:underline; }
 main { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding:10px; max-width:1400px; margin:0 auto; }
 .card { background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
 .card h2 { font-size:14px; margin:0; padding:8px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
@@ -62,7 +66,8 @@ footer { font-size:12px; color:var(--mute); padding:8px 14px 80px; max-width:140
   footer { padding-bottom:170px; }
   .sv-card { order:-2; }
   .controls { padding:6px 8px; gap:6px; }
-  .controls label { display:none; }
+  .controls .lbl { display:none; }
+  .controls select { font-size:14px; padding:6px 6px; }
   #profile { height:56px; }
   .legend { display:none; }
 }

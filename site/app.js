@@ -13,7 +13,10 @@ const LANDMARKS = [
 ];
 
 const $ = id => document.getElementById(id);
-const S = { course: null, R: [], H: [], P: [], idx: 0, playing: false, step: 20 };
+const MOBILE = matchMedia('(max-width: 900px)').matches;
+// 手機預設每步 200 m：嵌入式街景每換一格約 300 KB，全馬 20 m 一步約 680 MB
+const MAP_LOCALE = { 'CooperativeGesturesHandler.MobileHelpText': '用兩指移動地圖', 'CooperativeGesturesHandler.WindowsHelpText': '按住 Ctrl 再捲動來縮放地圖', 'CooperativeGesturesHandler.MacHelpText': '按住 ⌘ 再捲動來縮放地圖' };
+const S = { course: null, R: [], H: [], P: [], idx: 0, playing: false, step: MOBILE ? 200 : 20 };
 let overview, follow, ovMarker, fMarker;
 const mapsReady = [];
 
@@ -201,7 +204,7 @@ function applyCourseToMaps() {
 
 function initMaps() {
   const p0 = S.R[0];
-  overview = new maplibregl.Map({ container: 'overview', style: STYLE, center: [p0[0], p0[1]], zoom: 11, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
+  overview = new maplibregl.Map({ container: 'overview', style: STYLE, center: [p0[0], p0[1]], zoom: 11, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: MOBILE, locale: MAP_LOCALE, attributionControl: { compact: true } });
   overview.on('load', () => { addRouteLayers(overview, 3); addLandmarkLayers(overview, false); applyCourseToMaps(); });
   overview.on('click', e => { togglePlay(false); go(nearestIdx(S.R, e.lngLat)); });
   ovMarker = new maplibregl.Marker({ color: '#c2410c', scale: .9, draggable: true }).setLngLat([p0[0], p0[1]]).addTo(overview);
@@ -217,7 +220,7 @@ function initMaps() {
   });
   ovMarker.on('dragend', () => go(nearestIdx(S.R, ovMarker.getLngLat())));
 
-  follow = new maplibregl.Map({ container: 'follow', style: STYLE, center: [p0[0], p0[1]], zoom: 18.6, pitch: 76, maxPitch: 85, bearing: S.H[0], attributionControl: { compact: true } });
+  follow = new maplibregl.Map({ container: 'follow', style: STYLE, center: [p0[0], p0[1]], zoom: 18.6, pitch: 76, maxPitch: 85, bearing: S.H[0], cooperativeGestures: MOBILE, locale: MAP_LOCALE, attributionControl: { compact: true } });
   follow.on('load', () => {
     const KEEP = ['highway-name-major', 'highway-name-minor'];
     follow.getStyle().layers.filter(l => l.type === 'symbol' && !KEEP.includes(l.id)).forEach(l => follow.setLayoutProperty(l.id, 'visibility', 'none'));
@@ -271,7 +274,8 @@ $('prev').onclick = () => { togglePlay(false); go(stepIdx(S.R, S.idx, -1, S.step
 $('next').onclick = () => { togglePlay(false); go(stepIdx(S.R, S.idx, 1, S.step)); };
 $('step').onchange = e => { S.step = +e.target.value; };
 $('play').onclick = () => togglePlay();
-if (matchMedia('(max-width: 900px)').matches) $('followBox').open = false;
+$('step').value = String(S.step);
+if (MOBILE) { $('followBox').open = false; $('noticeBox').open = false; }
 $('followBox').addEventListener('toggle', () => follow && follow.resize());
 
 setCourse(new URLSearchParams(location.search).get('c') || 'full');
