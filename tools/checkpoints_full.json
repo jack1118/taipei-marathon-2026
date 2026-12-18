@@ -1,0 +1,6 @@
+[
+ {"name":"10K 景福門圓環","km":10.0,"lat":25.0390558,"lng":121.5176437,"tol_m":80,"coord_source":"Google Maps: 景福門"},
+ {"name":"26.8K 折返 內湖機廠前","km":26.82,"lat":25.057066,"lng":121.6204256,"tol_m":250,"coord_source":"Google Maps: 臺北捷運內湖機廠（廠區中心，容差放寬）"},
+ {"name":"38.6K 基6號塔悠疏散門","km":38.6,"lat":25.0652801,"lng":121.5681308,"tol_m":80,"coord_source":"Google Maps: 基六號(塔悠)疏散門"},
+ {"name":"42.195K 終點 臺北田徑場","km":42.195,"lat":25.0496413,"lng":121.5517379,"tol_m":80,"coord_source":"Google Maps: 臺北田徑場"}
+]
