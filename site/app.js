@@ -35,7 +35,7 @@ function showStreetView(p, h) {
   }
   let frames = sv.querySelectorAll('iframe');
   if (frames.length < 2) {
-    sv.innerHTML = '<div id="nopano" hidden>這一段沒有 Google 官方街景<br><small>多半是河濱自行車道，街景車開不進去；請看跑者視角</small></div>';
+    sv.innerHTML = '<div id="nopano" hidden>這一段沒有 Google 官方街景<br><small>街景車開不進去的路段（例如河濱自行車道、田徑場內）；請看跑者視角</small></div>';
     for (let k = 0; k < 2; k++) {
       const f = document.createElement('iframe');
       f.referrerPolicy = 'no-referrer-when-downgrade'; f.allowFullscreen = true; f.loading = 'eager';
