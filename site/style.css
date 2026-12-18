@@ -111,6 +111,13 @@ button.seg { display:grid; grid-template-columns:78px 1fr auto; align-items:cent
 button.seg:hover, button.seg:focus-visible { background:#f1f5f9; }
 button.seg .km { font-variant-numeric:tabular-nums; color:var(--mute); font-size:13px; }
 button.seg .go { color:var(--brand2); font-size:12px; }
+button.seg .nm { display:flex; flex-direction:column; gap:1px; }
+button.seg .note { font-size:12.5px; font-weight:600; line-height:1.35; }
+button.seg.lv-hard { background:#fef2f2; } button.seg.lv-hard .note { color:#b91c1c; }
+button.seg.lv-gate { background:#fffbeb; } button.seg.lv-gate .note { color:#92400e; }
+button.seg.lv-tip { background:#eff6ff; } button.seg.lv-tip .note { color:#1d4ed8; }
+button.seg.lv-mild .note { color:var(--mute); font-weight:500; }
+button.seg.lv-hard .nm, button.seg.lv-gate .nm { font-weight:700; }
 #wxChart svg { display:block; width:100%; height:auto; max-width:640px; margin:4px auto 0; }
 #wxChart text { font-size:11px; text-anchor:middle; font-family:system-ui,sans-serif; }
 #wxChart text.pp { fill:#1d4ed8; font-size:9.5px; } #wxChart text.tt { fill:#9a3412; font-weight:700; } #wxChart text.hr { fill:#55636d; } #wxChart text.mk { fill:#13212b; font-size:10px; font-weight:600; }

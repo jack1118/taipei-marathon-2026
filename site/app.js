@@ -1,6 +1,7 @@
 import { computeHeadings, idxAtKm, stepIdx, panoFor, nearbyLandmarks, nearestIdx, pointAtKm, lerpAngle } from './lib.js?v=__BUILD__';
 import { COURSES, COMMON } from './data/courses.js?v=__BUILD__';
 import { ROADS } from './data/roads.js?v=__BUILD__';
+import { ROAD_NOTES } from './data/roadnotes.js?v=__BUILD__';
 import { GOOGLE_KEY } from './config.js?v=__BUILD__';
 
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -283,7 +284,11 @@ function routeCard(c) {
   // 顯示用：每段的終點接到下一段的起點（路段表在交界處留有吸附用的緩衝，不直接顯示）
   const all = ROADS[c.id].map(([n, a, b], i, arr) => [n, a, i + 1 < arr.length ? arr[i + 1][1] : b]);
   const segs = all.filter(([, a, b]) => b - a >= 0.1);
-  const rows = segs.map(([n, a, b]) => `<li><button type="button" class="seg" data-km="${a}"><span class="km">${(+a).toFixed(1)}–${(+b).toFixed(1)}</span><span class="nm">${esc(n)}</span><span class="go" aria-hidden="true">▶</span></button></li>`).join('');
+  const notes = ROAD_NOTES[c.id] || {};
+  const rows = segs.map(([n, a, b]) => {
+    const [lvl, txt] = notes[`${n}@${a}`] || notes[n] || [];
+    return `<li><button type="button" class="seg${lvl ? ' lv-' + lvl : ''}" data-km="${a}"><span class="km">${(+a).toFixed(1)}–${(+b).toFixed(1)}</span><span class="nm">${esc(n)}${txt ? `<span class="note">${esc(txt)}</span>` : ''}</span><span class="go" aria-hidden="true">▶</span></button></li>`;
+  }).join('');
   return `<div class="box"><h3>路線</h3><ol class="segs">${rows}</ol>`
     + `<p class="aid-note">折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。公里數依官方各路口管制時間表整理，為約略值。</p>`
     + `<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
