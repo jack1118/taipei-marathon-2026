@@ -241,7 +241,7 @@ function aidTable(c) {
   const has = (o, k) => o.items.some(i => i.startsWith(k));
   const rows = c.aid.map(o => {
     const chips = AID_KINDS.filter(([, , k]) => has(o, k)).map(([cls, label]) => `<span class="chip ${cls}">${ICON[cls]}${label}</span>`).join('');
-    return `<li><span class="km">${o.km} km</span><span class="chips">${chips || '<span class="only">只有水和運動飲料</span>'}</span></li>`;
+    return `<li class="${o.km % 5 === 0 ? 'major' : 'minor'}"><span class="km">${o.km} km</span><span class="chips">${chips || '<span class="only">只有水和運動飲料</span>'}</span></li>`;
   }).join('');
   const special = c.aid.filter(o => o.items.some(i => i.includes('郭元益'))).map(o => o.km);
   return `<p class="aid-lead">每站都有<b>水</b>和<b>運動飲料</b>，下面列出額外供應。</p><ol class="aidlist">${rows}</ol>`

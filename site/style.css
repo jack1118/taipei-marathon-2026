@@ -122,6 +122,13 @@ ol.aidlist { list-style:none; margin:0; padding:0; }
 ol.aidlist li { display:grid; grid-template-columns:62px 1fr; align-items:center; gap:6px; padding:6px 0; border-bottom:1px solid var(--line); }
 ol.aidlist .km { font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:16px; color:var(--brand); font-variant-numeric:tabular-nums; }
 ol.aidlist .chips { display:flex; flex-wrap:wrap; gap:5px; }
+/* 每 5 公里的整數站為主（粗大、上方實線分段），7.5／12.5… 的中間站退一級（縮排、字小、顏色淡） */
+ol.aidlist li { border-bottom:0; }
+ol.aidlist li.major { border-top:1.5px solid #c9d3dc; padding-top:8px; }
+ol.aidlist li.major:first-child { border-top:0; }
+ol.aidlist li.major .km { font-size:18px; }
+ol.aidlist li.minor { padding:3px 0 5px; }
+ol.aidlist li.minor .km { font-size:14px; font-weight:600; color:#6b7c88; padding-left:12px; }
 ol.aidlist .only { font-size:12.5px; color:var(--mute); }
 .chip { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:600; padding:3px 9px 3px 7px; border-radius:999px; line-height:1.2; }
 .chip svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
