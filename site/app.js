@@ -40,6 +40,7 @@ function showStreetView(p, h) {
     }
     frames = sv.querySelectorAll('iframe');
   }
+  $('gmaps').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p[1]},${p[0]}&heading=${h}`;
   const pano = panoFor(S.P, p[2]);
   $('nopano').hidden = !!pano;
   frames.forEach(f => f.style.visibility = pano ? 'visible' : 'hidden');
@@ -170,7 +171,7 @@ function addRouteLayers(map, width) {
   map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': width + 3 } });
   map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#c2410c', 'line-width': width } });
   map.addSource('marks', { type: 'geojson', data: fc([]) });
-  map.addLayer({ id: 'marks', type: 'symbol', source: 'marks', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': '#13212b', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+  map.addLayer({ id: 'marks', type: 'symbol', source: 'marks', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': ['case', ['has', 'cut'], '#b91c1c', '#13212b'], 'text-halo-color': '#fff', 'text-halo-width': 2 } });
 }
 function addLandmarkLayers(map, big) {
   map.addSource('lm', { type: 'geojson', data: fc(big ? [] : LANDMARKS.map(([t, x, y]) => pt([x, y], { t }))) });
@@ -181,6 +182,8 @@ function courseMarks() {
   const R = S.R, c = S.course, f = [];
   for (let k = 5; k < c.distanceKm; k += 5) { const p = R[idxAtKm(R, k)]; f.push(pt([p[0], p[1]], { t: k + 'K' })); }
   f.push(pt([R[0][0], R[0][1]], { t: '起點' }), pt([R.at(-1)[0], R.at(-1)[1]], { t: '終點' }));
+  // 關門點（位置依官方公里數在軌跡上推算）
+  c.cutoffs.slice(0, -1).forEach(o => { const q = R[idxAtKm(R, o.km)]; f.push(pt([q[0], q[1]], { t: `關門 ${o.time}`, cut: 1 })); });
   const tp = R[idxAtKm(R, c.turnaround.km)]; f.push(pt([tp[0], tp[1]], { t: '折返' }));
   return fc(f);
 }
@@ -239,12 +242,18 @@ function initMaps() {
 
 // ---------- course ----------
 async function setCourse(id) {
-  if (!COURSES[id]) id = 'full';
+  if (!Object.hasOwn(COURSES, id)) id = 'full';
   togglePlay(false);
-  const [R, P] = await Promise.all([
-    fetch(`data/${id}/route.json`).then(r => r.json()),
-    fetch(`data/${id}/pano.json`).then(r => r.json()).catch(() => []),
-  ]);
+  let R, P;
+  try {
+    [R, P] = await Promise.all([
+      fetch(`data/${id}/route.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch(`data/${id}/pano.json`).then(r => r.ok ? r.json() : []).catch(() => []),
+    ]);
+  } catch (e) {
+    $('sv').innerHTML = '<div id="nopano">路線資料載入失敗<br><small>請確認網路連線後重新整理頁面</small></div>';
+    return;
+  }
   Object.assign(S, { course: COURSES[id], R, P, H: computeHeadings(R, 60), idx: 0 });
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.course === id)));
   const url = new URL(location.href); url.searchParams.set('c', id); history.replaceState(null, '', url);
