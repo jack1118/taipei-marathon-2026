@@ -50,7 +50,9 @@ main { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding:10px; max-
 #sv { height:520px; background:#222; position:relative; display:flex; align-items:center; justify-content:center; }
 #sv iframe { position:absolute; inset:0; width:100%; height:100%; border:0; transition:opacity .35s; }
 #sv .fallback { color:#fff; background:var(--accent); padding:12px 18px; border-radius:8px; text-decoration:none; font-weight:600; }
-#nopano { position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; font-size:17px; text-align:center; gap:6px; padding:16px; }
+#svMapBox { position:absolute; inset:0; z-index:2; }
+#svMapBox[hidden] { display:none; }
+#nopano { position:absolute; left:10px; top:10px; z-index:3; color:#fff; background:#13212bcc; font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:999px; }
 #nopano[hidden] { display:none; }
 #nopano small { font-size:13px; opacity:.85; }
 .sv-foot { font-size:12px; padding:4px 12px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }

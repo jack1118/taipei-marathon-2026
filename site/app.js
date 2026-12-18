@@ -19,7 +19,32 @@ const MAP_LOCALE = { 'CooperativeGesturesHandler.MobileHelpText': '用兩指移�
 const S = { course: null, R: [], H: [], P: [], pois: [], idx: 0, playing: false, step: MOBILE ? 200 : 20 };
 let overview, follow, ovMarker;
 // 跑者視角的「你在這裡」畫成地圖圖層（不用 DOM Marker：傾斜視角下 Marker 不會跟鏡頭同步）
-function setRunner(ll) { const s = follow && follow.getSource('me'); if (s) s.setData(pt(ll)); }
+function setRunner(ll) {
+  for (const m of [follow, svMap]) { const s = m && m.getSource('me'); if (s) s.setData(pt(ll)); }
+}
+// 沒有 Google 街景的路段：街景區改顯示路線全貌（第一次需要時才建立，之後只切換顯示）
+let svMap = null;
+function ensureSvMap() {
+  if (svMap) return svMap;
+  const box = $('svMapBox');
+  svMap = new maplibregl.Map({ container: box, style: STYLE, center: [S.R[0][0], S.R[0][1]], zoom: 11, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: MOBILE, locale: MAP_LOCALE, attributionControl: { compact: true } });
+  collapseAttribution(svMap);
+  svMap.on('load', () => {
+    addRouteLayers(svMap, 4);
+    svMap.getSource('marks').setData(courseMarks());
+    svMap.addSource('me', { type: 'geojson', data: pt([S.R[S.idx][0], S.R[S.idx][1]]) });
+    svMap.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': '#c2410c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+    fitSvMap();
+  });
+  return svMap;
+}
+function fitSvMap() {
+  if (!svMap || !svMap.getSource('route')) return;
+  svMap.getSource('route').setData(line(S.R));
+  svMap.getSource('marks').setData(courseMarks());
+  const b = S.R.reduce((bb, p) => bb.extend([p[0], p[1]]), new maplibregl.LngLatBounds([S.R[0][0], S.R[0][1]], [S.R[0][0], S.R[0][1]]));
+  svMap.resize(); svMap.fitBounds(b, { padding: 24, duration: 0 });
+}
 const mapsReady = [];
 
 const fc = feats => ({ type: 'FeatureCollection', features: feats });
@@ -39,7 +64,7 @@ function showStreetView(p, h) {
   }
   let frames = sv.querySelectorAll('iframe');
   if (frames.length < 2) {
-    sv.innerHTML = '<div id="nopano" hidden>這一段沒有 Google 官方街景<br><small>街景車開不進去的路段（例如河濱自行車道、田徑場內）；請看跑者視角</small></div>';
+    sv.innerHTML = '<div id="svMapBox" hidden></div><div id="nopano" hidden>此段沒有 Google 街景・顯示路線全貌</div>';
     for (let k = 0; k < 2; k++) {
       const f = document.createElement('iframe');
       f.referrerPolicy = 'no-referrer-when-downgrade'; f.allowFullscreen = true; f.loading = 'eager';
@@ -50,6 +75,9 @@ function showStreetView(p, h) {
   $('gmaps').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p[1]},${p[0]}&heading=${h}`;
   const pano = panoFor(S.P, p[2]);
   $('nopano').hidden = !!pano;
+  const box = $('svMapBox'), wasHidden = box.hidden;
+  box.hidden = !!pano;
+  if (!pano) { ensureSvMap(); if (wasHidden) requestAnimationFrame(fitSvMap); setRunner([p[0], p[1]]); }
   frames.forEach(f => f.style.visibility = pano ? 'visible' : 'hidden');
   const c = S.course;
   const body = `組別：${c.name}\n位置：${p[2].toFixed(2)} km\n照片 ID：${pano ? pano[1] : '（無）'}\n問題：`;
@@ -261,7 +289,7 @@ async function loadWeather() {
     const T = vals('temperature_2m'), PP = vals('precipitation_probability');
     const rng = a => Math.min(...a) === Math.max(...a) ? `${a[0]}` : `${Math.min(...a)}–${Math.max(...a)}`;
     $('wxNote').innerHTML = T.length ? `<div class="sum">比賽時段 ${pad2(from)}–${pad2(to)} 時：${rng(T)}°C，降雨機率 ${rng(PP)}%</div>`
-      + (Math.max(...PP) >= 60 ? `<div class="tip">預報可能下雨，準備建議（非大會規定）：起跑前穿輕便雨衣保暖、容易摩擦的部位擦防磨膏、寄物袋多放一雙乾襪子和毛巾。</div>` : '') : '';
+      + (Math.max(...PP) >= 60 ? `<div class="tip">預報可能下雨，準備建議：起跑前穿輕便雨衣保暖、容易摩擦的部位擦防磨膏、寄物袋多放一雙乾襪子和毛巾。</div>` : '') : '';
     const iS = h.time.findIndex(t => t.slice(11, 13) === c.start.slice(0, 2));
     const tC = Math.round(Number(h.temperature_2m[iS])), pp = Math.round(Number(h.precipitation_probability[iS]));
     $('metaWx').innerHTML = iS < 0 || !isFinite(tC) ? '' : `<b>${tC}°C</b> 降雨 <b>${isFinite(pp) ? pp : '—'}%</b>`;
@@ -396,6 +424,7 @@ async function setCourse(id) {
   renderInfo();
   drawProfile();
   if (!overview) initMaps(); else applyCourseToMaps();
+  fitSvMap();
   loadWeather();
   // 網址可帶 ?km=12.5 直接開在指定位置（方便分享某一段）
   const km0 = parseFloat(new URLSearchParams(location.search).get('km'));
