@@ -246,7 +246,7 @@ function aidTable(c) {
   }).join('');
   const special = c.aid.filter(o => o.items.some(i => i.includes('郭元益'))).map(o => o.km);
   return `<p class="aid-lead">每站都有<b>水</b>和<b>運動飲料</b>，下面列出額外供應。</p><ol class="aidlist">${rows}</ol>`
-    + `<p class="aid-note">食物：香蕉、小番茄、餅乾等${special.length ? `；${special.join('、')} km 另有郭元益造型餅乾` : ''}。果膠：Betery 能量果膠。官方只公布公里數，實際位置以現場為準。</p>`;
+    + `<p class="aid-note">食物：香蕉、小番茄、餅乾等${special.length ? `；${special.join('、')} km 另有郭元益造型餅乾` : ''}。果膠：Betery 能量果膠。補給站常擁擠，接近時提早靠邊、別急停。官方只公布公里數，實際位置以現場為準。</p>`;
 }
 
 // 地點 → Google 地圖搜尋連結（括號裡是路段範圍就保留，是說明文字就去掉）
