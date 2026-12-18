@@ -38,5 +38,10 @@ test('common info has a timestamp and the race-day kit rule', () => {
   assert.match(COMMON.updatedAt, /^2026-12-18 \d\d:\d\d$/);
   assert.ok(COMMON.pickupKit.noRaceDay);
   assert.ok(COMMON.pickupKit.time.endsWith(COMMON.pickupKit.lastDay));
+  const d = COMMON.pickupKit.days;
+  assert.equal(d.length, 3);
+  assert.equal(`${d[2].label}${d[2].open}–${d[2].close}`, COMMON.pickupKit.lastDay);
+  assert.ok(COMMON.pickupKit.time.startsWith(`12/17（四）–12/18（五）${d[0].open}–${d[0].close}`));
+  assert.equal(`${d[2].date}T${d[2].close}:00+08:00`, COMMON.pickupKit.deadline);
   assert.equal(new Date(COMMON.pickupKit.deadline).toISOString(), '2026-12-19T10:00:00.000Z');
 });

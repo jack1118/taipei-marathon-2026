@@ -286,8 +286,16 @@ function renderInfo() {
   $('metaStart').innerHTML = `<span>12/20 鳴槍 <b>${c.start}</b></span><span>${lim}</span>`;
   tickClock();
   const kitOpen = Date.now() < new Date(COMMON.pickupKit.deadline).getTime();
+  // 賽前領物：三天並排的日期方塊，已過的變灰、今天標示、最後一天強調
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+  const kd = COMMON.pickupKit.days;
+  const dayChip = (d, k) => {
+    const st = d.date < today ? 'past' : d.date === today ? 'today' : '';
+    const tag = d.date < today ? '已過' : d.date === today ? '今天' : k === kd.length - 1 ? '最後一天' : '';
+    return `<li class="kd ${st}${k === kd.length - 1 ? ' last' : ''}"><span class="d">${esc(d.label)}</span><span class="t">${d.open}–${d.close}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
+  };
   const kit = kitOpen
-    ? `<div class="box urgent"><h3>賽前領物（比賽當天不開放）</h3><span class="last">最後一天：${esc(COMMON.pickupKit.lastDay)}</span><br>${esc(COMMON.pickupKit.where)}<br>全部時段：${esc(COMMON.pickupKit.time)}。${src(COMMON.pickupKit.source)}</div>`
+    ? `<div class="box kit"><h3>賽前領物 <span class="pill">比賽當天不開放</span></h3><ol class="kdays">${kd.map(dayChip).join('')}</ol><p class="kwhere">${esc(COMMON.pickupKit.where.replace('（', '・').replace('）', ''))}</p>${src(COMMON.pickupKit.source)}</div>`
     : `<div class="box past"><h3>賽前領物（已結束）</h3>${esc(COMMON.pickupKit.noRaceDay)}。${src(COMMON.pickupKit.source)}</div>`;
   // 依日期排序：領物截止前領物排第一；之後集合、寄物、關門在前，領物移到最後
   const cards = `
