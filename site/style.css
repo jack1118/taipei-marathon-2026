@@ -114,10 +114,18 @@ button.seg .go { color:var(--brand2); font-size:12px; }
 .wx-legend .sw { display:inline-block; width:12px; height:8px; margin-right:4px; vertical-align:middle; }
 .wx-legend .sw.bar { background:#93c5fd; border-radius:2px; } .wx-legend .sw.line { height:2px; background:#c2410c; }
 .wx-more summary { cursor:pointer; padding:8px 12px; font-size:13px; color:var(--brand2); }
-table.aid th, table.aid td { text-align:center; padding:4px 6px; }
-table.aid th:first-child, table.aid td:first-child { text-align:left; white-space:nowrap; }
-table.aid td.yes { color:var(--aid); font-size:15px; }
-table.aid td.no { color:#b5bec5; }
+ol.aidlist { list-style:none; margin:0; padding:0; }
+ol.aidlist li { display:grid; grid-template-columns:62px 1fr; align-items:center; gap:6px; padding:6px 0; border-bottom:1px solid var(--line); }
+ol.aidlist .km { font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:16px; color:var(--brand); font-variant-numeric:tabular-nums; }
+ol.aidlist .chips { display:flex; flex-wrap:wrap; gap:5px; }
+ol.aidlist .only { font-size:12.5px; color:var(--mute); }
+.chip { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:600; padding:3px 9px 3px 7px; border-radius:999px; line-height:1.2; }
+.chip svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.chip svg .f { fill:currentColor; stroke:none; }
+.chip.sponge { background:#fef3c7; color:#854d0e; }
+.chip.food { background:#dcfce7; color:#166534; }
+.chip.salt { background:#e2e8f0; color:#334155; }
+.chip.gel { background:#ffedd5; color:#9a3412; }
 .aid-note { margin:6px 0 0; font-size:12.5px; color:var(--mute); }
 #profile { width:100%; height:110px; display:block; cursor:pointer; }
 #curPin { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:#c2410c; border:3px solid #fff; box-shadow:0 0 0 2px #c2410c, 0 2px 6px #0006; pointer-events:none; }

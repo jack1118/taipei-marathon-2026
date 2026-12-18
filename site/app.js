@@ -222,14 +222,23 @@ function updateCursor(km) {
   lbl.classList.toggle('flip', f > .85);
 }
 
-// 補給表：每站都有的水和運動飲料寫在表上方，表格只標出各站額外供應
-const AID_COLS = [['海綿', '海綿'], ['食物', '食物'], ['鹽糖', '鹽糖'], ['果膠', 'Betery']];
+// 補給：每站一列，額外供應用「圖示＋文字」標籤表示（不靠表頭，往下滑也看得懂）
+const ICON = {
+  // 16×16、線寬 1.8 的自繪圖示
+  sponge: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="2.5"/><circle cx="5.5" cy="7" r=".9" class="f"/><circle cx="9.5" cy="9.2" r=".9" class="f"/><circle cx="11.3" cy="6.6" r=".7" class="f"/></svg>',
+  food: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v4.5a1.5 1.5 0 0 0 3 0V2M5.5 2v12"/><path d="M11.5 14V2c-1.6.8-2.3 2.6-2.3 4.8 0 1.4.9 2.2 2.3 2.2"/></svg>',
+  salt: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5h6l.8 7.5H4.2z"/><path d="M5.5 6.5C5.5 4 6.6 2.5 8 2.5s2.5 1.5 2.5 4"/><circle cx="7" cy="4.4" r=".5" class="f"/><circle cx="9" cy="4.4" r=".5" class="f"/></svg>',
+  gel: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4.5 6.5 2h3L11 4.5V13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M5 8h6"/></svg>',
+};
+const AID_KINDS = [['sponge', '海綿', '海綿'], ['food', '食物', '食物'], ['salt', '鹽糖', '鹽糖'], ['gel', '果膠', 'Betery']];
 function aidTable(c) {
   const has = (o, k) => o.items.some(i => i.startsWith(k));
-  const rows = c.aid.map(o => `<tr><td class="num">${o.km}</td>${AID_COLS.map(([, k]) => has(o, k) ? '<td class="yes" aria-label="有">●</td>' : '<td class="no" aria-label="無">·</td>').join('')}</tr>`).join('');
+  const rows = c.aid.map(o => {
+    const chips = AID_KINDS.filter(([, , k]) => has(o, k)).map(([cls, label]) => `<span class="chip ${cls}">${ICON[cls]}${label}</span>`).join('');
+    return `<li><span class="km">${o.km} km</span><span class="chips">${chips || '<span class="only">只有水和運動飲料</span>'}</span></li>`;
+  }).join('');
   const special = c.aid.filter(o => o.items.some(i => i.includes('郭元益'))).map(o => o.km);
-  return `<p class="aid-lead">每站都有<b>水</b>和<b>運動飲料</b>，下表標出額外供應。</p>`
-    + `<table class="aid"><tr><th>公里（約）</th>${AID_COLS.map(([h]) => `<th>${h}</th>`).join('')}</tr>${rows}</table>`
+  return `<p class="aid-lead">每站都有<b>水</b>和<b>運動飲料</b>，下面列出額外供應。</p><ol class="aidlist">${rows}</ol>`
     + `<p class="aid-note">食物：香蕉、小番茄、餅乾等${special.length ? `；${special.join('、')} km 另有郭元益造型餅乾` : ''}。果膠：Betery 能量果膠。官方只公布公里數，實際位置以現場為準。</p>`;
 }
 
