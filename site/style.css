@@ -22,7 +22,7 @@ header .meta b { font-family:"Barlow Condensed",sans-serif; font-weight:700; fon
 @media (max-width:900px) {
   header { padding:9px 12px 10px; }
   header h1 { font-size:18px; letter-spacing:.02em; }
-  .unofficial { font-size:10px; padding:0 4px; margin-left:4px; }
+  .unofficial { font-size:11px; padding:0 4px; margin-left:4px; }
   .tabs button { padding:4px 11px; min-height:32px; font-size:13px; }
   header .row2 { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin-top:6px; }
   .clock { margin-top:0; gap:6px; }
