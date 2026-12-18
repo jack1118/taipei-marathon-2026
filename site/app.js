@@ -64,7 +64,7 @@ function showStreetView(p, h) {
   }
   let frames = sv.querySelectorAll('iframe');
   if (frames.length < 2) {
-    sv.innerHTML = '<div id="svMapBox" hidden></div><div id="nopano" hidden>此段沒有 Google 街景・顯示路線全貌</div>';
+    sv.innerHTML = '<div id="svMapBox" hidden></div>';
     for (let k = 0; k < 2; k++) {
       const f = document.createElement('iframe');
       f.referrerPolicy = 'no-referrer-when-downgrade'; f.allowFullscreen = true; f.loading = 'eager';
@@ -74,7 +74,6 @@ function showStreetView(p, h) {
   }
   $('gmaps').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p[1]},${p[0]}&heading=${h}`;
   const pano = panoFor(S.P, p[2]);
-  $('nopano').hidden = !!pano;
   const box = $('svMapBox'), wasHidden = box.hidden;
   box.hidden = !!pano;
   if (!pano) { ensureSvMap(); if (wasHidden) requestAnimationFrame(fitSvMap); setRunner([p[0], p[1]]); }
@@ -242,7 +241,7 @@ function renderInfo() {
     <div class="box"><h3>集合與起跑</h3>集合 <b>${c.assemble}</b>，起跑 <b>${c.start}</b>（12/20 週日），限時 ${hrs}。<br>起點：${esc(c.startPlace)}；終點：${esc(c.finishPlace)}。<br>${esc(COMMON.rules[0])}。${src(c.sources[0])}</div>
     <div class="box"><h3>寄物</h3>寄物 <b>${c.baggage.drop.time}</b>：${esc(c.baggage.drop.where)}<br>領回 <b>${c.baggage.pickup.time}</b>：${esc(c.baggage.pickup.where)}<br>${esc(COMMON.rules[2])}。${src(c.sources[0])}</div>
     <div class="box"><h3>關門時間</h3><table><tr><th>約</th><th>路口</th><th>時間</th></tr>${c.cutoffs.map(o => `<tr><td>${o.km} km</td><td>${esc(o.where)}</td><td><b>${o.time}</b></td></tr>`).join('')}</table>${esc(COMMON.rules[1])}。${src(c.sources[0])}</div>
-    <div class="box"><h3>補給站</h3><table><tr><th>約</th><th>供應</th></tr>${c.aid.map(o => `<tr><td>${o.km} km</td><td>${o.items.map(esc).join('、')}</td></tr>`).join('')}</table>官方只公布公里數，實際位置以現場為準；${esc(COMMON.rules[3])}。${src(c.sources[1])}</div>
+    <div class="box"><h3>補給站</h3><table><tr><th>約</th><th>供應</th></tr>${c.aid.map(o => `<tr><td>${o.km} km</td><td>${o.items.map(esc).join('、')}</td></tr>`).join('')}</table>官方只公布公里數，實際位置以現場為準。${src(c.sources[1])}</div>
     <div class="box"><h3>路線與交通</h3>${esc(c.routeText)}<br>折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
   $('info').innerHTML = kitOpen ? kit + cards : cards + kit;
 }
