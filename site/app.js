@@ -291,7 +291,7 @@ function renderInfo() {
     return `<li class="kd ${st}${k === kd.length - 1 ? ' last' : ''}"><span class="d">${esc(d.label)}</span><span class="t">${d.open}–${d.close}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
   };
   const kit = kitOpen
-    ? `<div class="box kit"><h3>賽前領物 <span class="pill">比賽當天不開放</span></h3><ol class="kdays">${kd.map(dayChip).join('')}</ol><p class="kwhere">${esc(COMMON.pickupKit.where.replace('（', '・').replace('）', ''))}</p>${src(COMMON.pickupKit.source)}</div>`
+    ? `<div class="box kit"><h3>賽前領物 <span class="pill">比賽當天不開放</span></h3><ol class="kdays">${kd.map(dayChip).join('')}</ol><p class="kwhere"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('花博爭豔館 臺北市中山區玉門街1號')}">${esc(COMMON.pickupKit.where.replace('（', '・').replace('）', ''))} ↗</a></p>${src(COMMON.pickupKit.source)}</div>`
     : `<div class="box past"><h3>賽前領物（已結束）</h3>${esc(COMMON.pickupKit.noRaceDay)}。${src(COMMON.pickupKit.source)}</div>`;
   // 依日期排序：領物截止前領物排第一；之後集合、寄物、關門在前，領物移到最後
   const cards = `
