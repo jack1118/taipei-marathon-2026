@@ -17,7 +17,7 @@ header h1 { margin:0 auto 0 0; font-family:"Noto Sans TC",system-ui,sans-serif; 
     radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), var(--hole) 2.2px, transparent 2.8px),
     linear-gradient(#fff, #fff);
   box-shadow:0 2px 6px #0003; transform:rotate(-1.5deg); }
-.bib .l { align-self:stretch; margin:0 -14px 3px; padding:1px 0; background:var(--brand2); color:#fff; font-size:10.5px; font-weight:700; letter-spacing:.2em; text-align:center; border-radius:4px 4px 0 0; }
+.bib .l { align-self:stretch; margin:0 -14px 3px; padding:1px 0; background:var(--brand2); color:#fff; font-size:11px; font-weight:700; letter-spacing:.2em; text-align:center; border-radius:4px 4px 0 0; }
 .bib .t { font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:30px; line-height:.95; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .bib .t i { font-style:normal; font-family:"Noto Sans TC",system-ui,sans-serif; font-weight:700; font-size:14px; margin:0 1px; }
 .bib .t i.end { font-size:15px; }
@@ -26,7 +26,7 @@ header h1 { margin:0 auto 0 0; font-family:"Noto Sans TC",system-ui,sans-serif; 
   header h1 { font-size:16px; line-height:1.2; letter-spacing:.04em; }
   header h1 span { display:block; }
   .bib { min-width:92px; padding:0 10px 4px; }
-  .bib .l { margin:0 -10px 2px; font-size:10px; }
+  .bib .l { margin:0 -10px 2px; font-size:11px; }
   .bib .t { font-size:24px; }
   .bib .t i { font-size:12px; }
   .tabs button { padding:4px 11px; min-height:34px; font-size:13px; }
@@ -36,15 +36,18 @@ header h1 { margin:0 auto 0 0; font-family:"Noto Sans TC",system-ui,sans-serif; 
 .expand-hint { position:absolute; right:5px; top:5px; z-index:4; width:24px; height:24px; border-radius:6px; background:#13212bcc; display:flex; align-items:center; justify-content:center; pointer-events:none; }
 .expand-hint svg { width:14px; height:14px; fill:none; stroke:#fff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 #ovInset.big .expand-hint { display:none; }
-#hud { position:absolute; right:8px; top:8px; z-index:6; background:#0b1a2ecc; color:#fff; border-radius:10px; padding:5px 10px 6px; text-align:right; pointer-events:none; box-shadow:0 2px 8px #0004; min-width:92px; }
-#hud .now { display:flex; align-items:baseline; justify-content:flex-end; gap:3px; line-height:1; }
-#hud .now b { font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:28px; color:#ffd166; font-variant-numeric:tabular-nums; }
-#hud .now span { font-size:12px; color:#dbe4f0; }
-#hud .left { font-size:11.5px; color:#dbe4f0; margin-top:2px; }
-#hud .aid { font-size:11.5px; font-weight:700; color:#86efac; }
+#hud { position:absolute; right:8px; top:8px; z-index:6; display:flex; align-items:center; gap:10px; height:36px; padding:0 12px; border-radius:18px; background:#002158e6; color:#fff; pointer-events:none; box-shadow:0 2px 8px #0004; font-family:"Barlow Condensed",sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#hud b { font-weight:700; line-height:1; text-align:right; }
+#hud span { font-size:13px; font-weight:600; color:#b8c7e0; margin-left:2px; }
+#hud .now { display:flex; align-items:baseline; }
+#hud .now b { font-size:26px; min-width:3.4ch; }
+#hud .aid { display:flex; align-items:baseline; gap:3px; padding-left:10px; border-left:1px solid #ffffff38; color:#86efac; }
+#hud .aid b { font-size:18px; min-width:2.4ch; }
+#hud .aid span { color:#86efac; }
+#hud .aid svg { align-self:center; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .follow-card > #hud { top:46px; }
 /* 提示框放左上角，右上角留給資訊框 */
-#poiCallout { left:8px !important; right:auto; max-width:calc(100% - 132px) !important; text-align:left; transform:translateY(-8px) !important; }
+#poiCallout { left:8px !important; right:auto; max-width:calc(100% - 172px) !important; text-align:left; transform:translateY(-8px) !important; }
 #poiCallout.show { transform:translateY(0) !important; }
 #poiCallout.show { opacity:1; transform:translate(-50%, 0); }
 #poiCallout.aid { background:#15803d; } #poiCallout.cut { background:#b91c1c; } #poiCallout.turn { background:var(--brand2); }

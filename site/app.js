@@ -129,11 +129,9 @@ function buildPois() {
 // 跑者視角右上角資訊框（賽車遊戲式）：目前公里數、剩餘距離、下一個補給站
 function updateHud(km) {
   const el = $('hud'); if (!el || !S.course) return;
-  const left = Math.max(0, S.course.distanceKm - km);
-  const next = S.course.aid.find(o => o.km >= km - 0.02);
-  const nextTxt = next ? (next.km - km < 1 ? `${Math.max(0, Math.round((next.km - km) * 1000 / 10) * 10)} m` : `${(next.km - km).toFixed(1)} km`) : '';
-  el.innerHTML = `<div class="now"><b>${km.toFixed(1)}</b><span>km</span></div><div class="left">剩 ${left.toFixed(1)} km</div>`
-    + (next ? `<div class="aid">補給 +${nextTxt}</div>` : '<div class="aid">已無補給站</div>');
+  const next = S.course.aid.find(o => o.km >= km + 0.15);
+  el.innerHTML = `<div class="now"><b>${km.toFixed(1)}</b><span>km</span></div>`
+    + (next && !document.getElementById('poiCallout')?.classList.contains('aid') ? `<div class="aid">${ICON.water}<b>${(next.km - km).toFixed(1)}</b><span>km</span></div>` : '');
 }
 let calloutKey = '';
 function updateCallout(km) {
@@ -245,6 +243,7 @@ const ICON = {
   food: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v4.5a1.5 1.5 0 0 0 3 0V2M5.5 2v12"/><path d="M11.5 14V2c-1.6.8-2.3 2.6-2.3 4.8 0 1.4.9 2.2 2.3 2.2"/></svg>',
   salt: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5h6l.8 7.5H4.2z"/><path d="M5.5 6.5C5.5 4 6.6 2.5 8 2.5s2.5 1.5 2.5 4"/><circle cx="7" cy="4.4" r=".5" class="f"/><circle cx="9" cy="4.4" r=".5" class="f"/></svg>',
   gel: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4.5 6.5 2h3L11 4.5V13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M5 8h6"/></svg>',
+  water: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h9l-1.3 10.6a1 1 0 0 1-1 .9H5.8a1 1 0 0 1-1-.9z"/><path d="M4.3 7.2c1.2-.7 2.4.7 3.7 0s2.5-.7 3.7 0"/></svg>',
 };
 const AID_KINDS = [['sponge', '海綿', '海綿'], ['food', '食物', '食物'], ['salt', '鹽糖', '鹽糖'], ['gel', '果膠', 'Betery']];
 function aidTable(c) {
