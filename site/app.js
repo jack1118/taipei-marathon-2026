@@ -269,7 +269,7 @@ function routeCard(c) {
   const all = ROADS[c.id].map(([n, a, b], i, arr) => [n, a, i + 1 < arr.length ? arr[i + 1][1] : b]);
   const segs = all.filter(([, a, b]) => b - a >= 0.1);
   const rows = segs.map(([n, a, b]) => `<li><button type="button" class="seg" data-km="${a}"><span class="km">${(+a).toFixed(1)}–${(+b).toFixed(1)}</span><span class="nm">${esc(n)}</span><span class="go" aria-hidden="true">▶</span></button></li>`).join('');
-  return `<div class="box"><h3>路線 <small class="muted">點路名可跳到該段</small></h3><ol class="segs">${rows}</ol>`
+  return `<div class="box"><h3>路線</h3><ol class="segs">${rows}</ol>`
     + `<p class="aid-note">折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。公里數依官方各路口管制時間表整理，為約略值。</p>`
     + `<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
 }
