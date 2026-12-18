@@ -17,13 +17,17 @@ const MOBILE = matchMedia('(max-width: 900px)').matches;
 // 手機預設每步 200 m：嵌入式街景每換一格約 300 KB，全馬 20 m 一步約 680 MB
 const MAP_LOCALE = { 'CooperativeGesturesHandler.MobileHelpText': '用兩指移動地圖', 'CooperativeGesturesHandler.WindowsHelpText': '按住 Ctrl 再捲動來縮放地圖', 'CooperativeGesturesHandler.MacHelpText': '按住 ⌘ 再捲動來縮放地圖' };
 const S = { course: null, R: [], H: [], P: [], pois: [], idx: 0, playing: false, step: MOBILE ? 200 : 20 };
-let overview, follow, ovMarker, fMarker;
+let overview, follow, ovMarker;
+// 跑者視角的「你在這裡」畫成地圖圖層（不用 DOM Marker：傾斜視角下 Marker 不會跟鏡頭同步）
+function setRunner(ll) { const s = follow && follow.getSource('me'); if (s) s.setData(pt(ll)); }
 const mapsReady = [];
 
 const fc = feats => ({ type: 'FeatureCollection', features: feats });
 const pt = (coords, props = {}) => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: coords } });
 const line = R => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: R.map(p => [p[0], p[1]]) } });
-const followOffset = () => [0, $('follow').clientHeight * 0.28];
+// 跑者放在畫面下方約 1/7 處：前方的路多、身後已跑過的路少。
+// 用 padding 推中心點（jumpTo 不支援 offset，之前的寫法在連續移動時被忽略）
+const followPadding = () => ({ top: $('follow').clientHeight * 0.72, bottom: 0, left: 0, right: 0 });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- street view ----------
@@ -68,7 +72,7 @@ function updatePositionUI(i, moveMarkers = true) {
   $('kmLabel').textContent = p[2].toFixed(2) + ' km';
   $('slider').value = i;
   $('svInfo').textContent = `${p[2].toFixed(2)} km`;
-  if (moveMarkers) { ovMarker && ovMarker.setLngLat([p[0], p[1]]); fMarker && fMarker.setLngLat([p[0], p[1]]); }
+  if (moveMarkers) { ovMarker && ovMarker.setLngLat([p[0], p[1]]); setRunner([p[0], p[1]]); }
   const near = nearbyLandmarks(p, S.H[i], LANDMARKS);
   $('nearLm').textContent = near.map(o => `${o.t}：${o.dir} ${o.distM} m`).join('　');
   const src = follow && follow.getSource('lm');
@@ -106,9 +110,10 @@ function updateCallout(km) {
 }
 function placeCamera(km) {
   const q = pointAtKm(S.R, km), ll = [q[0], q[1]];
-  fMarker && fMarker.setLngLat(ll);
+  // 先移鏡頭再放標記：標記用「當下」的鏡頭算螢幕位置，順序反了會停在舊位置
+  follow && follow.jumpTo({ center: ll, bearing: headingAtKm(km), padding: followPadding() });
+  setRunner(ll);
   ovMarker && ovMarker.setLngLat(ll);
-  follow && follow.jumpTo({ center: ll, bearing: headingAtKm(km), offset: followOffset() });
   updateCursor(km);
   updateCallout(km);
 }
@@ -329,7 +334,7 @@ function initMaps() {
     raf = requestAnimationFrame(() => {
       const i = nearestIdx(S.R, ovMarker.getLngLat()), p = S.R[i];
       S.idx = i; updatePositionUI(i);
-      follow.jumpTo({ center: [p[0], p[1]], bearing: S.H[i], offset: followOffset() });
+      follow.jumpTo({ center: [p[0], p[1]], bearing: S.H[i], padding: followPadding() });
     });
   });
   ovMarker.on('dragend', () => go(nearestIdx(S.R, ovMarker.getLngLat())));
@@ -349,12 +354,17 @@ function initMaps() {
     });
     follow.setSky({ 'sky-color': '#bcd9ee', 'horizon-color': '#e9eff3', 'fog-color': '#e9eff3', 'fog-ground-blend': 0.35, 'horizon-fog-blend': 0.6, 'sky-horizon-blend': 0.5, 'atmosphere-blend': 0 });
     addRouteLayers(follow, 7, true);
+    follow.addSource('me', { type: 'geojson', data: pt([S.R[S.idx][0], S.R[S.idx][1]]) });
+    follow.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 16, 'circle-color': '#c2410c', 'circle-opacity': 0.25, 'circle-pitch-alignment': 'map' } });
+    follow.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': '#c2410c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'viewport' } });
+    // 版權標示收合成 ⓘ（點開可看），不常駐擋住跑者視角
+    follow.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
     addLandmarkLayers(follow, true);
     applyCourseToMaps();
     updatePositionUI(S.idx);
+    placeCamera(S.R[S.idx][2]);  // 地圖載入後重新套用鏡頭與標記位置（載入前套用的不會更新標記）
   });
   follow.on('click', e => { togglePlay(false); go(nearestIdx(S.R, e.lngLat)); });
-  fMarker = new maplibregl.Marker({ color: '#c2410c' }).setLngLat([p0[0], p0[1]]).addTo(follow);
   const co = document.createElement('div'); co.id = 'poiCallout'; co.setAttribute('aria-live', 'polite');
   $('follow').parentElement.append(co);
 }
