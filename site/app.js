@@ -43,13 +43,12 @@ function showStreetView(p, h) {
   const pano = panoFor(S.P, p[2]);
   $('nopano').hidden = !!pano;
   frames.forEach(f => f.style.visibility = pano ? 'visible' : 'hidden');
-  $('svDate').textContent = pano ? `拍攝 ${pano[2] || '年月不明'}・© Google` : '';
   const c = S.course;
   const body = `組別：${c.name}\n位置：${p[2].toFixed(2)} km\n照片 ID：${pano ? pano[1] : '（無）'}\n問題：`;
   $('report').href = `${REPO}/issues/new?title=${encodeURIComponent(`街景回報 ${c.name} ${p[2].toFixed(2)} km`)}&body=${encodeURIComponent(body)}`;
   if (!pano) return Promise.resolve();
   const front = [...frames].find(f => f.style.opacity === '1'), back = [...frames].find(f => f !== front);
-  const src = `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(GOOGLE_KEY)}&pano=${pano[1]}&heading=${h}&pitch=0&fov=80&language=zh-TW`;
+  const src = `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(GOOGLE_KEY)}&pano=${pano[1]}&location=${p[1]},${p[0]}&heading=${h}&pitch=0&fov=80&language=zh-TW`;
   if (front.dataset.src === src) return Promise.resolve();
   return new Promise(res => {
     const swap = () => { back.style.opacity = 1; front.style.opacity = 0; back.style.zIndex = 2; front.style.zIndex = 1; res(); };

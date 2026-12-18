@@ -30,7 +30,7 @@ test('stepClampsAtEnds', () => {
 });
 
 test('panoFor finds a neighbour within two slots, else null', () => {
-  const P = [null, null, [5, 'A', '2025-01', 0, 0], null, null, null, null, null];
+  const P = [null, null, [5, 'A'], null, null, null, null, null];
   assert.equal(panoFor(P, 0.00)[1], 'A');   // slot 0 -> slot 2
   assert.equal(panoFor(P, 0.08)[1], 'A');   // slot 4 -> slot 2
   assert.equal(panoFor(P, 0.12), null);     // slot 6: nearest is 4 slots away
