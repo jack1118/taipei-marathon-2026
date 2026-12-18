@@ -1,7 +1,7 @@
-import { computeHeadings, idxAtKm, stepIdx, panoFor, nearbyLandmarks, nearestIdx, pointAtKm, lerpAngle } from './lib.js';
-import { COURSES, COMMON } from './data/courses.js';
-import { ROADS } from './data/roads.js';
-import { GOOGLE_KEY } from './config.js';
+import { computeHeadings, idxAtKm, stepIdx, panoFor, nearbyLandmarks, nearestIdx, pointAtKm, lerpAngle } from './lib.js?v=__BUILD__';
+import { COURSES, COMMON } from './data/courses.js?v=__BUILD__';
+import { ROADS } from './data/roads.js?v=__BUILD__';
+import { GOOGLE_KEY } from './config.js?v=__BUILD__';
 
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 // 沿線地標：座標取自 Google Maps 地點搜尋（2026-12-18）
@@ -484,8 +484,8 @@ async function setCourse(id) {
   let R, P;
   try {
     [R, P] = await Promise.all([
-      fetch(`data/${id}/route.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-      fetch(`data/${id}/pano.json`).then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch(`data/${id}/route.json?v=__BUILD__`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch(`data/${id}/pano.json?v=__BUILD__`).then(r => r.ok ? r.json() : []).catch(() => []),
     ]);
   } catch (e) {
     $('sv').innerHTML = '<div id="nopano">路線資料載入失敗<br><small>請確認網路連線後重新整理頁面</small></div>';

@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/*.test.mjs
+      # 每次部署換一個版本號：頁面一更新，JS／CSS／資料就一定抓新的，不會混到快取裡的舊檔
+      - run: sed -i "s/__BUILD__/${GITHUB_SHA::8}/g" site/index.html site/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
