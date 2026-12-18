@@ -308,7 +308,6 @@ function renderInfo() {
   const c = S.course, hrs = `${Math.floor(c.limitMin / 60)} 小時${c.limitMin % 60 ? ` ${c.limitMin % 60} 分` : ''}`;
   const src = s => `<div class="src">出處：<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`;
   const lim = `限時 <b>${Math.floor(c.limitMin / 60)}</b> 小時${c.limitMin % 60 ? ` <b>${c.limitMin % 60}</b> 分` : ''}`;
-  $('metaStart').innerHTML = `<span>12/20 鳴槍 <b>${c.start}</b></span><span>${lim}</span>`;
   tickClock();
   const kitOpen = Date.now() < new Date(COMMON.pickupKit.deadline).getTime();
   // 賽前領物：三天並排的日期方塊，已過的變灰、今天標示、最後一天強調
@@ -328,7 +327,8 @@ function renderInfo() {
     <div class="box"><h3>關門時間</h3><table><tr><th>約</th><th>路口</th><th>時間</th></tr>${c.cutoffs.map(o => `<tr><td>${o.km} km</td><td>${esc(o.where)}</td><td><b>${o.time}</b></td></tr>`).join('')}</table>${esc(COMMON.rules[1])}。${src(c.sources[0])}</div>
     <div class="box"><h3>補給站</h3>${aidTable(c)}${src(c.sources[1])}</div>
     ${routeCard(c)}`;
-  $('info').innerHTML = kitOpen ? kit + cards : cards + kit;
+  const glance = `<div class="box glance"><span class="g"><span class="k">鳴槍</span>12/20（日）<b>${c.start}</b></span><span class="g"><span class="k">限時</span>${lim.replace('限時 ', '')}</span><span class="g wx" id="glanceWx" hidden></span></div>`;
+  $('info').innerHTML = glance + (kitOpen ? kit + cards : cards + kit);
 }
 
 // 起跑倒數：鳴槍前顯示「距鳴槍」，比賽中顯示「已開跑」，限時過後顯示「賽事已結束」
@@ -336,15 +336,15 @@ function tickClock() {
   const c = S.course; if (!c) return;
   const start = new Date(`2026-12-20T${c.start}:00+08:00`).getTime(), now = Date.now();
   const pad = n => String(n).padStart(2, '0');
-  const hms = s => `${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
   let label, html;
   if (now < start) {
-    const s = Math.floor((start - now) / 1000), d = Math.floor(s / 86400);
-    label = '距鳴槍'; html = (d ? `${d}<i>天</i>` : '') + hms(s);
+    const s = Math.floor((start - now) / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+    label = '距鳴槍';
+    html = d ? `${d}<i>天</i>${h}<i>時</i>` : s >= 3600 ? `${h}<i>時</i>${m}<i>分</i>` : `${pad(m)}:${pad(s % 60)}`;
   } else if (now < start + c.limitMin * 60000) {
     const s = Math.floor((now - start) / 1000);
-    label = '已開跑'; html = `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-  } else { label = ''; html = '<i>賽事已結束</i>'; }
+    label = '已開跑'; html = `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}`;
+  } else { label = '12/20'; html = '<i class="end">賽事已結束</i>'; }
   $('clockLabel').textContent = label;
   $('clock').innerHTML = html;
 }
@@ -395,14 +395,16 @@ async function loadWeather() {
       + (Math.max(...PP) >= 60 ? `<div class="tip">預報可能下雨，準備建議：起跑前穿輕便雨衣保暖、容易摩擦的部位擦防磨膏、寄物袋多放一雙乾襪子和毛巾。</div>` : '') : '';
     const iS = h.time.findIndex(t => t.slice(11, 13) === c.start.slice(0, 2));
     const tC = Math.round(Number(h.temperature_2m[iS])), pp = Math.round(Number(h.precipitation_probability[iS]));
-    $('metaWx').innerHTML = iS < 0 || !isFinite(tC) ? '' : `<b>${tC}°C</b> 降雨 <b>${isFinite(pp) ? pp : '—'}%</b>`;
+    const gw = $('glanceWx');
+    if (gw) { gw.hidden = iS < 0 || !isFinite(tC); gw.classList.toggle('rain', pp >= 60);
+      gw.innerHTML = `<span class="k">鳴槍時天氣</span><b>${tC}°C</b>・${pp >= 60 ? '預報有雨，帶輕便雨衣' : pp >= 30 ? `降雨機率 ${pp}%` : '降雨機率低'}`; }
     const now = new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     $('wxSrc').textContent = `市府附近・Open-Meteo 預報・取得於 ${now}`;
   } catch (e) {
     $('wx').innerHTML = '<tr><td class="muted">天氣暫時無法取得，請稍後重新整理，或查看中央氣象署。</td></tr>';
     $('wxNote').innerHTML = '';
     $('wxChart').innerHTML = '';
-    $('metaWx').textContent = '';
+    if ($('glanceWx')) $('glanceWx').hidden = true;
   }
 }
 

@@ -18,22 +18,17 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&text=臺北馬拉松實境路線非官方全半距鳴槍已開跑賽事結束天限時降雨前偷&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&text=臺北馬拉松實境路線非官方全半距鳴槍已開跑賽事結束天限時分降雨前偷&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css?v=__BUILD__">
 </head>
 <body>
 <header>
-  <div class="title">
-    <h1>臺北馬拉松 賽前偷跑</h1>
-    <div class="tabs" role="tablist">
-      <button role="tab" data-course="full">全馬</button>
-      <button role="tab" data-course="half">半馬</button>
-    </div>
-  </div>
-  <div class="row2">
-    <div class="clock"><span class="l" id="clockLabel">距鳴槍</span><span class="t" id="clock"></span></div>
-    <div class="meta"><span id="metaStart"></span><span id="metaWx"></span></div>
+  <h1><span>臺北馬拉松</span> <span>賽前偷跑</span></h1>
+  <div class="bib" role="timer" aria-live="off"><span class="l" id="clockLabel">距鳴槍</span><span class="t" id="clock"></span></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-course="full">全馬</button>
+    <button role="tab" data-course="half">半馬</button>
   </div>
 </header>
 
