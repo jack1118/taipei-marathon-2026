@@ -72,9 +72,8 @@ function updatePositionUI(i, moveMarkers = true) {
   const near = nearbyLandmarks(p, S.H[i], LANDMARKS);
   $('nearLm').textContent = near.map(o => `${o.t}：${o.dir} ${o.distM} m`).join('　');
   const src = follow && follow.getSource('lm');
-  if (src) src.setData(fc(LANDMARKS.filter(([, x, y]) => Math.hypot((x - p[0]) * 101000, (y - p[1]) * 111000) < 800).map(([t, x, y]) => pt([x, y], { t }))));
-  const c = $('cur');
-  if (c) { const x = p[2] / S.course.distanceKm * 1000; c.setAttribute('x1', x); c.setAttribute('x2', x); }
+  if (src) src.setData(fc(LANDMARKS.map(([t, x, y]) => [t, x, y, Math.hypot((x - p[0]) * 101000, (y - p[1]) * 111000)]).filter(l => l[3] < 800).map(([t, x, y, d]) => pt([x, y], { t, d: Math.round(d) }))));
+  updateCursor(p[2]);
 }
 
 // 鏡頭沿路線曲線移動（不是兩點直線），方向沿途平滑轉；glideTok 讓新的移動取消舊的
@@ -89,6 +88,7 @@ function placeCamera(km) {
   fMarker && fMarker.setLngLat(ll);
   ovMarker && ovMarker.setLngLat(ll);
   follow && follow.jumpTo({ center: ll, bearing: headingAtKm(km), offset: followOffset() });
+  updateCursor(km);
 }
 function glide(fromKm, toKm, ms, linear) {
   const tok = ++glideTok, t0 = performance.now();
@@ -142,12 +142,25 @@ function drawProfile() {
   c.cutoffs.forEach(o => {
     const cx = +x(o.km); row = cx - lastX < 45 ? 1 - row : 0; lastX = cx;
     const ty = row ? 24 : 11, tx = Math.min(cx, 972);
-    g += `<line x1="${cx}" x2="${cx}" y1="${ty + 3}" y2="110" stroke="#b91c1c" stroke-width="1.5"/><text x="${tx}" y="${ty}" font-size="10" fill="#b91c1c" text-anchor="middle">${o.time}</text>`;
+    g += `<line x1="${cx}" x2="${cx}" y1="${ty + 3}" y2="110" stroke="#b91c1c" stroke-opacity=".35" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><text x="${tx}" y="${ty}" font-size="9" fill="#b91c1c" fill-opacity=".75" text-anchor="middle">${o.time}</text>`;
   });
   c.aid.forEach(o => { const i = idxAtKm(R, o.km); g += `<circle cx="${x(o.km)}" cy="${y(R[i][3])}" r="4" fill="#15803d" stroke="#fff" stroke-width="1.5"><title>補給站 約 ${o.km} km</title></circle>`; });
-  g += `<line id="cur" y1="0" y2="110" stroke="#c2410c" stroke-width="2.5"/>`;
+  g += `<line id="cur" y1="0" y2="110" stroke="#c2410c" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   svg.innerHTML = g;
+  S.profY = e => +y(e) / 110;
   svg.onclick = ev => { const r = svg.getBoundingClientRect(); togglePlay(false); go(idxAtKm(R, (ev.clientX - r.left) / r.width * max)); };
+}
+
+// 目前位置：橘色直線＋海拔曲線上的圓點＋公里數小標（HTML 疊在 SVG 上，不會被拉伸）
+function updateCursor(km) {
+  if (!S.profY) return;
+  const f = Math.max(0, Math.min(1, km / S.course.distanceKm)), ele = S.R[idxAtKm(S.R, km)][3];
+  const c = $('cur'); if (c) { c.setAttribute('x1', f * 1000); c.setAttribute('x2', f * 1000); }
+  const pin = $('curPin'), lbl = $('curKm');
+  pin.style.left = lbl.style.left = (f * 100) + '%';
+  pin.style.top = (S.profY(ele) * 100) + '%';
+  lbl.textContent = km.toFixed(1) + ' km';
+  lbl.classList.toggle('flip', f > .85);
 }
 
 // ---------- info ----------
@@ -155,7 +168,6 @@ function renderInfo() {
   const c = S.course, hrs = `${Math.floor(c.limitMin / 60)} 小時${c.limitMin % 60 ? ` ${c.limitMin % 60} 分` : ''}`;
   const src = s => `<div class="src">出處：<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`;
   $('metaStart').textContent = `${c.name}・${c.startPlace}・集合 ${c.assemble}・起跑 ${c.start}・限時 ${hrs}`;
-  $('updatedAt').textContent = COMMON.updatedAt;
   $('info').innerHTML = `
     <div class="box"><h3>集合與起跑</h3>集合 <b>${c.assemble}</b>，起跑 <b>${c.start}</b>（12/20 週日），限時 ${hrs}。<br>起點：${esc(c.startPlace)}；終點：${esc(c.finishPlace)}。<br>${esc(COMMON.rules[0])}。${src(c.sources[0])}</div>
     <div class="box"><h3>寄物</h3>寄物 <b>${c.baggage.drop.time}</b>：${esc(c.baggage.drop.where)}<br>領回 <b>${c.baggage.pickup.time}</b>：${esc(c.baggage.pickup.where)}<br>${esc(COMMON.rules[2])}。${src(c.sources[0])}</div>
@@ -163,10 +175,6 @@ function renderInfo() {
     <div class="box"><h3>補給站</h3><table><tr><th>約</th><th>供應</th></tr>${c.aid.map(o => `<tr><td>${o.km} km</td><td>${o.items.map(esc).join('、')}</td></tr>`).join('')}</table>官方只公布公里數，實際位置以現場為準；${esc(COMMON.rules[3])}。${src(c.sources[1])}</div>
     <div class="box"><h3>賽前領物</h3>${esc(COMMON.pickupKit.time)}<br>${esc(COMMON.pickupKit.where)}<br><b>${esc(COMMON.pickupKit.noRaceDay)}</b>。${src(COMMON.pickupKit.source)}</div>
     <div class="box"><h3>路線與交通</h3>${esc(c.routeText)}<br>折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
-  $('validationText').innerHTML = `
-    全馬路線取自 2025 年、半馬取自 2024 年臺北馬拉松的手錶實跑軌跡，只保留經緯度與海拔，距離按比例校正為官方的 42.195 / 21.0975 km。
-    對照 2026 官方競賽規程：全馬 10K 景福門（差 28 m）、26.8K 折返（軌跡在 26.80 km 掉頭）、38.6K 基6號塔悠疏散門（差 4 m）、終點臺北田徑場（差 41 m）；半馬 7.1K（差 19 m）、折返（軌跡在 5.82 km 掉頭，官方路口管制時間表為 5.84 km）、終點南京東路四段（差 24 m）。
-    其餘關門路口取不到精確座標，未逐點驗證。街景只使用 Google 官方拍攝的照片；沒有官方街景的路段（多為河濱自行車道）會直接標示。`;
 }
 
 // ---------- weather ----------
@@ -206,7 +214,7 @@ function addRouteLayers(map, width) {
 function addLandmarkLayers(map, big) {
   map.addSource('lm', { type: 'geojson', data: fc(big ? [] : LANDMARKS.map(([t, x, y]) => pt([x, y], { t }))) });
   map.addLayer({ id: 'lm-dot', type: 'circle', source: 'lm', paint: { 'circle-radius': big ? 7 : 4, 'circle-color': '#1d4ed8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
-  map.addLayer({ id: 'lm-label', type: 'symbol', source: 'lm', minzoom: big ? 0 : 12.5, layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': big ? 16 : 11, 'text-anchor': 'bottom', 'text-offset': [0, -0.8], 'text-allow-overlap': big }, paint: { 'text-color': '#1d4ed8', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+  map.addLayer({ id: 'lm-label', type: 'symbol', source: 'lm', minzoom: big ? 0 : 12.5, layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': big ? 16 : 11, 'text-anchor': 'bottom', 'text-offset': [0, -0.8], 'text-allow-overlap': false, 'text-padding': 4, 'symbol-sort-key': ['get', 'd'] }, paint: { 'text-color': '#1d4ed8', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
 }
 function courseMarks() {
   const R = S.R, c = S.course, f = [];
@@ -232,12 +240,12 @@ function applyCourseToMaps() {
 function initMaps() {
   const p0 = S.R[0];
   overview = new maplibregl.Map({ container: 'overview', style: STYLE, center: [p0[0], p0[1]], zoom: 11, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: MOBILE, locale: MAP_LOCALE, attributionControl: { compact: true } });
-  overview.on('load', () => { addRouteLayers(overview, 3); addLandmarkLayers(overview, false); applyCourseToMaps(); });
+  overview.on('load', () => { addRouteLayers(overview, 3); addLandmarkLayers(overview, false); if (MOBILE) showOverviewLandmarks(false); applyCourseToMaps(); });
   overview.on('click', e => {
     if (MOBILE && !$('ovInset').classList.contains('big')) return setInset(true);
     togglePlay(false); go(nearestIdx(S.R, e.lngLat));
   });
-  ovMarker = new maplibregl.Marker({ color: '#c2410c', scale: .9, draggable: true }).setLngLat([p0[0], p0[1]]).addTo(overview);
+  ovMarker = new maplibregl.Marker({ color: '#c2410c', scale: MOBILE ? .6 : .9, draggable: true }).setLngLat([p0[0], p0[1]]).addTo(overview);
   let raf = 0;
   ovMarker.on('dragstart', () => { togglePlay(false); glideTok++; });
   ovMarker.on('drag', () => {
@@ -306,12 +314,16 @@ $('step').onchange = e => { S.step = +e.target.value; };
 $('play').onclick = () => togglePlay();
 $('step').value = String(S.step);
 // 手機版面：跑者視角全寬，全貌縮成右上角小窗（點小窗放大、可拖紅點；再點「縮小」收回）；海拔圖移出固定控制列
+// 小窗只看路線和紅點；放大後才顯示地標
+function showOverviewLandmarks(on) {
+  ['lm-dot', 'lm-label'].forEach(id => overview.getLayer(id) && overview.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
+}
 function setInset(big) {
   $('ovInset').classList.toggle('big', big);
+  showOverviewLandmarks(big);
   requestAnimationFrame(() => { overview.resize(); applyCourseToMaps(); });
 }
 if (MOBILE) {
-  $('noticeBox').open = false;
   $('followBox').open = true;
   $('followBox').querySelector('summary').addEventListener('click', e => e.preventDefault());
   const wrap = document.createElement('div'); wrap.id = 'followWrap';
@@ -323,7 +335,7 @@ if (MOBILE) {
   document.querySelector('.maps > section.card').remove();
   const card = document.createElement('section'); card.className = 'card profile-card';
   card.innerHTML = '<h2>海拔與關門 <small>點圖可跳到該處</small></h2>';
-  card.append($('profile'), document.querySelector('.legend'));
+  card.append($('profileWrap'), document.querySelector('.legend'));
   document.querySelector('.maps').after(card);
   $('play').textContent = '▶ 播放';
 }

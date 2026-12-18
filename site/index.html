@@ -20,7 +20,7 @@
   </div>
   <div class="meta"><span id="metaStart"></span><span id="metaWx"></span></div>
 </header>
-<details class="notice" id="noticeBox" open><summary>非官方網站，一切以<a href="https://www.taipeicitymarathon.com/" target="_blank" rel="noopener">臺北馬拉松官網</a>公告為準。<span class="more-hint">（說明）</span></summary>路線取自往年實跑軌跡，已對照部分 2026 官方關門點與折返點（<a href="#validation">驗證說明</a>）。大會資料截至 <span id="updatedAt"></span>。<span id="dataNote"></span></details>
+<div class="notice">非官方網站，一切以<a href="https://www.taipeicitymarathon.com/" target="_blank" rel="noopener">臺北馬拉松官網</a>公告為準。</div>
 
 <main>
   <section class="card sv-card">
@@ -55,7 +55,7 @@
       <span id="kmLabel">0.00 km</span>
       <input id="slider" type="range" min="0" value="0" aria-label="公里位置">
     </div>
-    <svg id="profile" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-label="海拔剖面，綠點為補給站，紅線為關門點"></svg>
+    <div id="profileWrap"><svg id="profile" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-label="海拔剖面，綠點為補給站，紅線為關門點"></svg><div id="curPin"></div><div id="curKm"></div></div>
     <div class="legend"><span class="dot aid"></span>補給站（約略位置，以現場為準）<span class="bar cut"></span>關門點與時間</div>
   </section>
 
@@ -64,11 +64,6 @@
   <section class="card">
     <h2>比賽當天逐時天氣 <small id="wxSrc"></small></h2>
     <table id="wx"><tr><td class="muted">載入中…</td></tr></table>
-  </section>
-
-  <section class="card" id="validation">
-    <h2>路線怎麼來的 <small>資料說明</small></h2>
-    <div class="pad" id="validationText"></div>
   </section>
 </main>
 
