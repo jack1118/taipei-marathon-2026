@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bearing, computeHeadings, idxAtKm, stepIdx, panoFor, nearbyLandmarks, nearestIdx } from '../site/lib.js';
+import { bearing, computeHeadings, idxAtKm, stepIdx, panoFor, nearbyLandmarks, nearestIdx, pointAtKm, lerpAngle } from '../site/lib.js';
 
 // straight line due north, one point every 10 m (0.00009 deg lat ≈ 10 m)
 const north = Array.from({ length: 101 }, (_, i) => [121.5, 25 + i * 0.00009, i * 0.01, 5]);
@@ -53,4 +53,23 @@ test('nearbyLandmarks: ahead and sides only, nearest first, max n', () => {
 
 test('nearestIdx picks the closest route point', () => {
   assert.equal(nearestIdx(north, { lng: 121.5, lat: 25 + 30 * 0.00009 + 0.00001 }), 30);
+});
+
+test('pointAtKm interpolates along the polyline, not a straight chord', () => {
+  // L-shaped route: 0..0.1 km north, then 0.1..0.2 km east
+  const L = [[0, 0, 0, 0], [0, 0.0009, 0.1, 0], [0.0009, 0.0009, 0.2, 0]];
+  const mid = pointAtKm(L, 0.1);
+  assert.deepEqual(mid.slice(0, 2), [0, 0.0009]);       // exactly at the corner
+  const q = pointAtKm(L, 0.05);
+  assert.ok(Math.abs(q[0]) < 1e-12 && Math.abs(q[1] - 0.00045) < 1e-12);
+  const r = pointAtKm(L, 0.15);
+  assert.ok(Math.abs(r[0] - 0.00045) < 1e-12 && Math.abs(r[1] - 0.0009) < 1e-12);
+  assert.deepEqual(pointAtKm(L, -1).slice(0, 2), [0, 0]); // clamps
+  assert.deepEqual(pointAtKm(L, 9).slice(0, 2), [0.0009, 0.0009]);
+});
+
+test('lerpAngle takes the short way round', () => {
+  assert.equal(lerpAngle(350, 10, 0.5), 0);
+  assert.equal(lerpAngle(10, 350, 0.5), 0);
+  assert.equal(lerpAngle(0, 90, 0.5), 45);
 });

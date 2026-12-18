@@ -1,4 +1,4 @@
-import { computeHeadings, idxAtKm, stepIdx, panoFor, nearbyLandmarks, nearestIdx } from './lib.js';
+import { computeHeadings, idxAtKm, stepIdx, panoFor, nearbyLandmarks, nearestIdx, pointAtKm, lerpAngle } from './lib.js';
 import { COURSES, COMMON } from './data/courses.js';
 import { GOOGLE_KEY } from './config.js';
 
@@ -63,13 +63,12 @@ function showStreetView(p, h) {
 }
 
 // ---------- position ----------
-function updatePositionUI(i) {
+function updatePositionUI(i, moveMarkers = true) {
   const p = S.R[i], h = Math.round(S.H[i]);
   $('kmLabel').textContent = p[2].toFixed(2) + ' km';
   $('slider').value = i;
   $('svInfo').textContent = `第 ${p[2].toFixed(2)} km・朝 ${h}°`;
-  ovMarker && ovMarker.setLngLat([p[0], p[1]]);
-  fMarker && fMarker.setLngLat([p[0], p[1]]);
+  if (moveMarkers) { ovMarker && ovMarker.setLngLat([p[0], p[1]]); fMarker && fMarker.setLngLat([p[0], p[1]]); }
   const near = nearbyLandmarks(p, S.H[i], LANDMARKS);
   $('nearLm').textContent = near.map(o => `${o.t}：${o.dir} ${o.distM} m`).join('　');
   const src = follow && follow.getSource('lm');
@@ -78,24 +77,51 @@ function updatePositionUI(i) {
   if (c) { const x = p[2] / S.course.distanceKm * 1000; c.setAttribute('x1', x); c.setAttribute('x2', x); }
 }
 
-async function go(i) {
+// 鏡頭沿路線曲線移動（不是兩點直線），方向沿途平滑轉；glideTok 讓新的移動取消舊的
+let glideTok = 0;
+function headingAtKm(km) {
+  const q = pointAtKm(S.R, km), i = q[2], j = Math.min(i + 1, S.R.length - 1);
+  const t = (km - S.R[i][2]) / ((S.R[j][2] - S.R[i][2]) || 1);
+  return lerpAngle(S.H[i], S.H[j], Math.max(0, Math.min(1, t)));
+}
+function placeCamera(km) {
+  const q = pointAtKm(S.R, km), ll = [q[0], q[1]];
+  fMarker && fMarker.setLngLat(ll);
+  ovMarker && ovMarker.setLngLat(ll);
+  follow && follow.jumpTo({ center: ll, bearing: headingAtKm(km), offset: followOffset() });
+}
+function glide(fromKm, toKm, ms, linear) {
+  const tok = ++glideTok, t0 = performance.now();
+  const frame = now => {
+    if (tok !== glideTok) return;
+    const t = Math.min(1, (now - t0) / ms), e = linear ? t : t * t * (3 - 2 * t);
+    placeCamera(fromKm + (toKm - fromKm) * e);
+    if (t < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+// glideMs > 0：沿路線滑過去；0：直接跳（拖拉、點地圖、滑桿）
+async function go(i, glideMs = 0, linear = false) {
+  const fromKm = S.R[S.idx] ? S.R[S.idx][2] : 0;
   S.idx = Math.max(0, Math.min(S.R.length - 1, i));
   const p = S.R[S.idx], h = Math.round(S.H[S.idx]);
-  updatePositionUI(S.idx);
-  follow && follow.easeTo({ center: [p[0], p[1]], bearing: h, duration: 900, offset: followOffset() });
+  updatePositionUI(S.idx, !glideMs);
+  if (glideMs) glide(fromKm, p[2], glideMs, linear);
+  else { glideTok++; placeCamera(p[2]); }
   await showStreetView(p, h);
 }
 
 function togglePlay(force) {
   const b = $('play');
   S.playing = force === undefined ? !S.playing : force;
-  b.textContent = S.playing ? '❚❚ 暫停' : '▶ 沿路播放';
+  b.textContent = S.playing ? '❚❚ 暫停' : (MOBILE ? '▶ 播放' : '▶ 沿路播放');
   if (!S.playing) return;
   (async function loop() {
     while (S.playing && S.idx < S.R.length - 1) {
-      const t0 = Date.now();
-      await go(stepIdx(S.R, S.idx, 1, S.step));
-      const wait = 1200 - (Date.now() - t0);
+      const t0 = Date.now(), interval = S.step <= 50 ? 1200 : 2000;
+      await go(stepIdx(S.R, S.idx, 1, S.step), interval, true);
+      const wait = interval - (Date.now() - t0);
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
     }
     if (S.playing) togglePlay(false);
@@ -199,7 +225,7 @@ function applyCourseToMaps() {
   }
   if (overview) {
     const b = S.R.reduce((bb, p) => bb.extend([p[0], p[1]]), new maplibregl.LngLatBounds([S.R[0][0], S.R[0][1]], [S.R[0][0], S.R[0][1]]));
-    overview.fitBounds(b, { padding: 18, duration: 0 });
+    overview.fitBounds(b, { padding: MOBILE && !$('ovInset')?.classList.contains('big') ? 8 : 18, duration: 0 });
   }
 }
 
@@ -207,10 +233,13 @@ function initMaps() {
   const p0 = S.R[0];
   overview = new maplibregl.Map({ container: 'overview', style: STYLE, center: [p0[0], p0[1]], zoom: 11, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: MOBILE, locale: MAP_LOCALE, attributionControl: { compact: true } });
   overview.on('load', () => { addRouteLayers(overview, 3); addLandmarkLayers(overview, false); applyCourseToMaps(); });
-  overview.on('click', e => { togglePlay(false); go(nearestIdx(S.R, e.lngLat)); });
+  overview.on('click', e => {
+    if (MOBILE && !$('ovInset').classList.contains('big')) return setInset(true);
+    togglePlay(false); go(nearestIdx(S.R, e.lngLat));
+  });
   ovMarker = new maplibregl.Marker({ color: '#c2410c', scale: .9, draggable: true }).setLngLat([p0[0], p0[1]]).addTo(overview);
   let raf = 0;
-  ovMarker.on('dragstart', () => togglePlay(false));
+  ovMarker.on('dragstart', () => { togglePlay(false); glideTok++; });
   ovMarker.on('drag', () => {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
@@ -271,13 +300,34 @@ async function setCourse(id) {
 
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setCourse(b.dataset.course));
 $('slider').oninput = e => { togglePlay(false); go(+e.target.value); };
-$('prev').onclick = () => { togglePlay(false); go(stepIdx(S.R, S.idx, -1, S.step)); };
-$('next').onclick = () => { togglePlay(false); go(stepIdx(S.R, S.idx, 1, S.step)); };
+$('prev').onclick = () => { togglePlay(false); go(stepIdx(S.R, S.idx, -1, S.step), 700); };
+$('next').onclick = () => { togglePlay(false); go(stepIdx(S.R, S.idx, 1, S.step), 700); };
 $('step').onchange = e => { S.step = +e.target.value; };
 $('play').onclick = () => togglePlay();
 $('step').value = String(S.step);
-if (MOBILE) { $('followBox').open = false; $('noticeBox').open = false; }
+// 手機版面：跑者視角全寬，全貌縮成右上角小窗（點小窗放大、可拖紅點；再點「縮小」收回）；海拔圖移出固定控制列
+function setInset(big) {
+  $('ovInset').classList.toggle('big', big);
+  requestAnimationFrame(() => { overview.resize(); applyCourseToMaps(); });
+}
+if (MOBILE) {
+  $('noticeBox').open = false;
+  $('followBox').open = true;
+  $('followBox').querySelector('summary').addEventListener('click', e => e.preventDefault());
+  const wrap = document.createElement('div'); wrap.id = 'followWrap';
+  $('follow').before(wrap); wrap.append($('follow'));
+  const inset = document.createElement('div'); inset.id = 'ovInset';
+  const close = document.createElement('button'); close.id = 'ovClose'; close.textContent = '✕ 縮小';
+  close.onclick = e => { e.stopPropagation(); setInset(false); };
+  inset.append($('overview'), close); wrap.append(inset);
+  document.querySelector('.maps > section.card').remove();
+  const card = document.createElement('section'); card.className = 'card profile-card';
+  card.innerHTML = '<h2>海拔與關門 <small>點圖可跳到該處</small></h2>';
+  card.append($('profile'), document.querySelector('.legend'));
+  document.querySelector('.maps').after(card);
+  $('play').textContent = '▶ 播放';
+}
 $('followBox').addEventListener('toggle', () => follow && follow.resize());
 
 setCourse(new URLSearchParams(location.search).get('c') || 'full');
-window.__app = { S, setCourse, go };
+window.__app = { S, setCourse, go, maps: () => ({ follow, overview }) };

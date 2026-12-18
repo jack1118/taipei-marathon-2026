@@ -60,3 +60,20 @@ export function nearestIdx(route, ll) {
   route.forEach((p, i) => { const d = distM(p, [ll.lng, ll.lat]); if (d < bd) { bd = d; best = i; } });
   return best;
 }
+
+// Position on the polyline at a given km (linear between neighbouring points): [lng, lat, segIdx].
+export function pointAtKm(route, km) {
+  if (km <= route[0][2]) return [route[0][0], route[0][1], 0];
+  const last = route.length - 1;
+  if (km >= route[last][2]) return [route[last][0], route[last][1], last];
+  let i = Math.max(0, idxAtKm(route, km) - 1);
+  while (i < last - 1 && route[i + 1][2] < km) i++;
+  const a = route[i], b = route[i + 1], t = (km - a[2]) / (b[2] - a[2] || 1);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, i];
+}
+
+// Interpolate between two bearings along the shorter arc; result in [0, 360).
+export function lerpAngle(a, b, t) {
+  const d = ((b - a + 540) % 360) - 180;
+  return (a + d * t + 360) % 360;
+}
