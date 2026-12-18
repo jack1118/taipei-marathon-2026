@@ -36,15 +36,17 @@ header h1 { margin:0 auto 0 0; font-family:"Noto Sans TC",system-ui,sans-serif; 
 .expand-hint { position:absolute; right:5px; top:5px; z-index:4; width:24px; height:24px; border-radius:6px; background:#13212bcc; display:flex; align-items:center; justify-content:center; pointer-events:none; }
 .expand-hint svg { width:14px; height:14px; fill:none; stroke:#fff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 #ovInset.big .expand-hint { display:none; }
-#hud { position:absolute; right:8px; top:8px; z-index:6; display:flex; align-items:center; gap:10px; height:36px; padding:0 12px; border-radius:18px; background:#002158e6; color:#fff; pointer-events:none; box-shadow:0 2px 8px #0004; font-family:"Barlow Condensed",sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
-#hud b { font-weight:700; line-height:1; text-align:right; }
-#hud span { font-size:13px; font-weight:600; color:#b8c7e0; margin-left:2px; }
+/* 跑者看板：無底色，上下兩行靠右；白色光暈讓字壓在地圖上也讀得清楚 */
+#hud { position:absolute; right:10px; top:8px; z-index:6; display:flex; flex-direction:column; align-items:flex-end; gap:1px; pointer-events:none; color:var(--brand); font-family:"Barlow Condensed",sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap;
+  text-shadow:0 0 2px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 10px #ffffffb3; }
+#hud b { font-weight:700; line-height:1; }
+#hud span { font-size:12px; font-weight:600; color:#33507a; margin-left:2px; }
 #hud .now { display:flex; align-items:baseline; }
-#hud .now b { font-size:26px; min-width:3.4ch; }
-#hud .aid { display:flex; align-items:baseline; gap:3px; padding-left:10px; border-left:1px solid #ffffff38; color:#86efac; }
-#hud .aid b { font-size:18px; min-width:2.4ch; }
-#hud .aid span { color:#86efac; }
-#hud .aid svg { align-self:center; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#hud .now b { font-size:22px; }
+#hud .aid { display:flex; align-items:baseline; gap:3px; color:#15803d; }
+#hud .aid b { font-size:15px; }
+#hud .aid span { color:#15803d; font-size:11px; }
+#hud .aid svg { align-self:center; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 2px #fff); }
 .follow-card > #hud { top:46px; }
 /* 提示框放左上角，右上角留給資訊框 */
 #poiCallout { left:8px !important; right:auto; max-width:calc(100% - 172px) !important; text-align:left; transform:translateY(-8px) !important; }
