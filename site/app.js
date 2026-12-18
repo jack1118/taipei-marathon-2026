@@ -73,7 +73,6 @@ function showStreetView(p, h) {
     }
     frames = sv.querySelectorAll('iframe');
   }
-  $('gmaps').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p[1]},${p[0]}&heading=${h}`;
   const pano = panoFor(S.P, p[2]);
   const box = $('svMapBox'), wasHidden = box.hidden;
   box.hidden = !!pano;
@@ -122,10 +121,19 @@ function headingAtKm(km) {
 function buildPois() {
   const c = S.course;
   return [
-    ...c.aid.map(o => ({ km: o.km, kind: 'aid', title: `補給站・約 ${o.km} km`, sub: o.items.join('、') })),
+    ...c.aid.map(o => ({ km: o.km, kind: 'aid', title: `補給站・約 ${o.km} km`, sub: '水、運動飲料' + (AID_KINDS.filter(([, , k]) => o.items.some(i => i.startsWith(k))).map(([, l]) => l).join('、').replace(/^(.)/, '＋$1')) })),
     ...c.cutoffs.slice(0, -1).map(o => ({ km: o.km, kind: 'cut', title: `關門點・約 ${o.km} km`, sub: `${o.time} 前通過・${o.where}` })),
     { km: c.turnaround.km, kind: 'turn', title: `折返點・約 ${c.turnaround.km} km`, sub: c.turnaround.where },
   ].sort((a, b) => a.km - b.km);
+}
+// 跑者視角右上角資訊框（賽車遊戲式）：目前公里數、剩餘距離、下一個補給站
+function updateHud(km) {
+  const el = $('hud'); if (!el || !S.course) return;
+  const left = Math.max(0, S.course.distanceKm - km);
+  const next = S.course.aid.find(o => o.km >= km - 0.02);
+  const nextTxt = next ? (next.km - km < 1 ? `${Math.max(0, Math.round((next.km - km) * 1000 / 10) * 10)} m` : `${(next.km - km).toFixed(1)} km`) : '';
+  el.innerHTML = `<div class="now"><b>${km.toFixed(1)}</b><span>km</span></div><div class="left">剩 ${left.toFixed(1)} km</div>`
+    + (next ? `<div class="aid">補給 +${nextTxt}</div>` : '<div class="aid">已無補給站</div>');
 }
 let calloutKey = '';
 function updateCallout(km) {
@@ -147,6 +155,7 @@ function placeCamera(km) {
   ovMarker && ovMarker.setLngLat(ll);
   updateCursor(km);
   updateCallout(km);
+  updateHud(km);
 }
 function glide(fromKm, toKm, ms, linear) {
   const tok = ++glideTok, t0 = performance.now();
@@ -489,6 +498,8 @@ function initMaps() {
   });
   follow.on('click', e => { togglePlay(false); go(nearestIdx(S.R, e.lngLat)); });
   const co = document.createElement('div'); co.id = 'poiCallout'; co.setAttribute('aria-live', 'polite');
+  const hud = document.createElement('div'); hud.id = 'hud'; hud.setAttribute('aria-hidden', 'true');
+  $('follow').parentElement.append(hud);
   $('follow').parentElement.append(co);
 }
 
