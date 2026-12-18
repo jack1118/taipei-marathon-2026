@@ -321,6 +321,7 @@ function applyCourseToMaps() {
 function initMaps() {
   const p0 = S.R[0];
   overview = new maplibregl.Map({ container: 'overview', style: STYLE, center: [p0[0], p0[1]], zoom: 11, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: MOBILE, locale: MAP_LOCALE, attributionControl: { compact: true } });
+  collapseAttribution(overview);
   overview.on('load', () => { addRouteLayers(overview, 3); addLandmarkLayers(overview, false); if (MOBILE) showOverviewLandmarks(false); applyCourseToMaps(); });
   overview.on('click', e => {
     if (MOBILE && !$('ovInset').classList.contains('big')) return setInset(true);
@@ -340,6 +341,7 @@ function initMaps() {
   ovMarker.on('dragend', () => go(nearestIdx(S.R, ovMarker.getLngLat())));
 
   follow = new maplibregl.Map({ container: 'follow', style: STYLE, center: [p0[0], p0[1]], zoom: 18.6, pitch: 76, maxPitch: 85, bearing: S.H[0], cooperativeGestures: MOBILE, locale: MAP_LOCALE, attributionControl: { compact: true } });
+  collapseAttribution(follow);
   follow.on('load', () => {
     const KEEP = ['highway-name-major', 'highway-name-minor'];
     follow.getStyle().layers.filter(l => l.type === 'symbol' && !KEEP.includes(l.id)).forEach(l => follow.setLayoutProperty(l.id, 'visibility', 'none'));
@@ -357,8 +359,6 @@ function initMaps() {
     follow.addSource('me', { type: 'geojson', data: pt([S.R[S.idx][0], S.R[S.idx][1]]) });
     follow.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 16, 'circle-color': '#c2410c', 'circle-opacity': 0.25, 'circle-pitch-alignment': 'map' } });
     follow.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 9, 'circle-color': '#c2410c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'viewport' } });
-    // 版權標示收合成 ⓘ（點開可看），不常駐擋住跑者視角
-    follow.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
     addLandmarkLayers(follow, true);
     applyCourseToMaps();
     updatePositionUI(S.idx);
@@ -367,6 +367,11 @@ function initMaps() {
   follow.on('click', e => { togglePlay(false); go(nearestIdx(S.R, e.lngLat)); });
   const co = document.createElement('div'); co.id = 'poiCallout'; co.setAttribute('aria-live', 'polite');
   $('follow').parentElement.append(co);
+}
+
+// 地圖版權標示預設收合成 ⓘ（點開可看）：MapLibre 載入後會自動展開一次，等第一次畫面穩定再收起
+function collapseAttribution(map) {
+  map.once('idle', () => map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
 }
 
 // ---------- course ----------
