@@ -67,7 +67,7 @@ function updatePositionUI(i, moveMarkers = true) {
   const p = S.R[i], h = Math.round(S.H[i]);
   $('kmLabel').textContent = p[2].toFixed(2) + ' km';
   $('slider').value = i;
-  $('svInfo').textContent = `第 ${p[2].toFixed(2)} km・朝 ${h}°`;
+  $('svInfo').textContent = `${p[2].toFixed(2)} km`;
   if (moveMarkers) { ovMarker && ovMarker.setLngLat([p[0], p[1]]); fMarker && fMarker.setLngLat([p[0], p[1]]); }
   const near = nearbyLandmarks(p, S.H[i], LANDMARKS);
   $('nearLm').textContent = near.map(o => `${o.t}：${o.dir} ${o.distM} m`).join('　');
@@ -159,18 +159,24 @@ function drawProfile() {
   const x = km => (km / max * 1000).toFixed(1), y = e => (100 - (e - eMin) / (eMax - eMin || 1) * 60).toFixed(1);
   const d = R.filter((_, i) => i % 3 === 0 || i === R.length - 1).map((p, i) => `${i ? 'L' : 'M'}${x(p[2])},${y(p[3])}`).join('');
   let g = '';
-  for (let k = 5; k < max; k += 5) g += `<line x1="${x(k)}" x2="${x(k)}" y1="0" y2="110" stroke="#e6eaec"/><text x="${+x(k) + 3}" y="108" font-size="10" fill="#55636d">${k}K</text>`;
+  let lbl = '';
+  for (let k = 5; k < max; k += 5) { g += `<line x1="${x(k)}" x2="${x(k)}" y1="0" y2="110" stroke="#e6eaec"/>`; lbl += `<span class="plbl km" style="left:${k / max * 100}%">${k}K</span>`; }
   g += `<path d="${d}L1000,110L0,110Z" fill="#d6e6ec"/><path d="${d}" fill="none" stroke="#2b6f87" stroke-width="1.5"/>`;
-  // 關門時間標籤：與前一個太近（<45/1000）就往下錯開一排，避免 40K 與終點重疊
-  let lastX = -1e9, row = 0;
+  // 關門時間標籤：依實際寬度換算最小間距，太近就放到下一排（最多 3 排），避免 40K 與終點重疊
+  const minGap = 40 / Math.max(svg.clientWidth || 360, 1) * 100, rowLast = [-1e9, -1e9, -1e9];
   c.cutoffs.forEach(o => {
-    const cx = +x(o.km); row = cx - lastX < 45 ? 1 - row : 0; lastX = cx;
-    const ty = row ? 24 : 11, tx = Math.min(cx, 972);
-    g += `<line x1="${cx}" x2="${cx}" y1="${ty + 3}" y2="110" stroke="#b91c1c" stroke-opacity=".35" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><text x="${tx}" y="${ty}" font-size="9" fill="#b91c1c" fill-opacity=".75" text-anchor="middle">${o.time}</text>`;
+    const cx = +x(o.km), lx = Math.min(Math.max(o.km / max * 100, 5), 94);
+    let row = rowLast.findIndex(v => lx - v >= minGap); if (row < 0) row = rowLast.indexOf(Math.min(...rowLast));
+    rowLast[row] = lx;
+    const ty = 2 + row * 14;
+    g += `<line x1="${cx}" x2="${cx}" y1="0" y2="110" stroke="#b91c1c" stroke-opacity=".35" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+    lbl += `<span class="plbl cut" style="left:${lx}%;top:${ty}px">${o.time}</span>`;
   });
   c.aid.forEach(o => { const i = idxAtKm(R, o.km); g += `<circle cx="${x(o.km)}" cy="${y(R[i][3])}" r="4" fill="#15803d" stroke="#fff" stroke-width="1.5"><title>補給站 約 ${o.km} km</title></circle>`; });
   g += `<line id="cur" y1="0" y2="110" stroke="#c2410c" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   svg.innerHTML = g;
+  document.querySelectorAll('#profileWrap .plbl').forEach(e => e.remove());
+  svg.insertAdjacentHTML('afterend', lbl);
   S.profY = e => +y(e) / 110;
   svg.onclick = ev => { const r = svg.getBoundingClientRect(); togglePlay(false); go(idxAtKm(R, (ev.clientX - r.left) / r.width * max)); };
 }
@@ -191,15 +197,21 @@ function updateCursor(km) {
 function renderInfo() {
   const c = S.course, hrs = `${Math.floor(c.limitMin / 60)} 小時${c.limitMin % 60 ? ` ${c.limitMin % 60} 分` : ''}`;
   const src = s => `<div class="src">出處：<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a></div>`;
-  $('metaStart').innerHTML = `12/20 鳴槍 <b>${c.start}</b>・限時 <b>${Math.floor(c.limitMin / 60)}:${String(c.limitMin % 60).padStart(2, '0')}</b>`;
+  const lim = `限時 <b>${Math.floor(c.limitMin / 60)}</b> 小時${c.limitMin % 60 ? ` <b>${c.limitMin % 60}</b> 分` : ''}`;
+  $('metaStart').innerHTML = `<span>12/20 鳴槍 <b>${c.start}</b></span><span>${lim}</span>`;
   tickClock();
-  $('info').innerHTML = `
+  const kitOpen = Date.now() < new Date(COMMON.pickupKit.deadline).getTime();
+  const kit = kitOpen
+    ? `<div class="box urgent"><h3>賽前領物（比賽當天不開放）</h3><span class="last">最後一天：${esc(COMMON.pickupKit.lastDay)}</span><br>${esc(COMMON.pickupKit.where)}<br>全部時段：${esc(COMMON.pickupKit.time)}。${src(COMMON.pickupKit.source)}</div>`
+    : `<div class="box past"><h3>賽前領物（已結束）</h3>${esc(COMMON.pickupKit.noRaceDay)}。${src(COMMON.pickupKit.source)}</div>`;
+  // 依日期排序：領物截止前領物排第一；之後集合、寄物、關門在前，領物移到最後
+  const cards = `
     <div class="box"><h3>集合與起跑</h3>集合 <b>${c.assemble}</b>，起跑 <b>${c.start}</b>（12/20 週日），限時 ${hrs}。<br>起點：${esc(c.startPlace)}；終點：${esc(c.finishPlace)}。<br>${esc(COMMON.rules[0])}。${src(c.sources[0])}</div>
     <div class="box"><h3>寄物</h3>寄物 <b>${c.baggage.drop.time}</b>：${esc(c.baggage.drop.where)}<br>領回 <b>${c.baggage.pickup.time}</b>：${esc(c.baggage.pickup.where)}<br>${esc(COMMON.rules[2])}。${src(c.sources[0])}</div>
     <div class="box"><h3>關門時間</h3><table><tr><th>約</th><th>路口</th><th>時間</th></tr>${c.cutoffs.map(o => `<tr><td>${o.km} km</td><td>${esc(o.where)}</td><td><b>${o.time}</b></td></tr>`).join('')}</table>${esc(COMMON.rules[1])}。${src(c.sources[0])}</div>
     <div class="box"><h3>補給站</h3><table><tr><th>約</th><th>供應</th></tr>${c.aid.map(o => `<tr><td>${o.km} km</td><td>${o.items.map(esc).join('、')}</td></tr>`).join('')}</table>官方只公布公里數，實際位置以現場為準；${esc(COMMON.rules[3])}。${src(c.sources[1])}</div>
-    <div class="box"><h3>賽前領物</h3>${esc(COMMON.pickupKit.time)}<br>${esc(COMMON.pickupKit.where)}<br><b>${esc(COMMON.pickupKit.noRaceDay)}</b>。${src(COMMON.pickupKit.source)}</div>
     <div class="box"><h3>路線與交通</h3>${esc(c.routeText)}<br>折返：${esc(c.turnaround.where)}${c.turnaround.km ? `，約 ${c.turnaround.km} km` : ''}。<div class="src">官方連結：${COMMON.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('・')}</div></div>`;
+  $('info').innerHTML = kitOpen ? kit + cards : cards + kit;
 }
 
 // 起跑倒數：鳴槍前顯示「距鳴槍」，比賽中顯示「已開跑」，限時過後顯示「賽事已結束」
@@ -222,6 +234,7 @@ function tickClock() {
 setInterval(tickClock, 1000);
 
 // ---------- weather ----------
+const pad2 = n => String(n).padStart(2, '0');
 async function loadWeather() {
   const c = S.course, from = +c.assemble.slice(0, 2) - 1, to = Math.ceil(+c.start.slice(0, 2) + c.limitMin / 60);
   const u = 'https://api.open-meteo.com/v1/forecast?latitude=25.0375&longitude=121.5625&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,wind_speed_10m&timezone=Asia%2FTaipei&start_date=2026-12-20&end_date=2026-12-20';
@@ -233,9 +246,17 @@ async function loadWeather() {
     let rows = '<tr><th>時間</th><th>氣溫</th><th>體感</th><th>濕度</th><th>降雨機率</th><th>風速</th></tr>';
     h.time.forEach((t, i) => {
       const hr = +t.slice(11, 13); if (hr < from || hr > to) return;
-      rows += `<tr><td>${t.slice(11)}</td><td>${h.temperature_2m[i]}°C</td><td>${h.apparent_temperature[i]}°C</td><td>${h.relative_humidity_2m[i]}%</td><td>${h.precipitation_probability[i]}%</td><td>${h.wind_speed_10m[i]} km/h</td></tr>`;
+      const n = v => { const x = Math.round(Number(v)); return isFinite(x) ? x : '—'; };
+      rows += `<tr><td>${t.slice(11)}</td><td>${n(h.temperature_2m[i])}°C</td><td>${n(h.apparent_temperature[i])}°C</td><td>${n(h.relative_humidity_2m[i])}%</td><td>${n(h.precipitation_probability[i])}%</td><td>${n(h.wind_speed_10m[i])} km/h</td></tr>`;
     });
     $('wx').innerHTML = rows;
+    // 比賽時段摘要；降雨機率高時附上準備建議（一般建議，非大會規定）
+    const idx = h.time.map((t, i) => [+t.slice(11, 13), i]).filter(([hr]) => hr >= from && hr <= to).map(([, i]) => i);
+    const vals = k => idx.map(i => Math.round(Number(h[k][i]))).filter(isFinite);
+    const T = vals('temperature_2m'), PP = vals('precipitation_probability');
+    const rng = a => Math.min(...a) === Math.max(...a) ? `${a[0]}` : `${Math.min(...a)}–${Math.max(...a)}`;
+    $('wxNote').innerHTML = T.length ? `<div class="sum">比賽時段 ${pad2(from)}–${pad2(to)} 時：${rng(T)}°C，降雨機率 ${rng(PP)}%</div>`
+      + (Math.max(...PP) >= 60 ? `<div class="tip">預報可能下雨，準備建議（非大會規定）：起跑前穿輕便雨衣保暖、容易摩擦的部位擦防磨膏、寄物袋多放一雙乾襪子和毛巾。</div>` : '') : '';
     const iS = h.time.findIndex(t => t.slice(11, 13) === c.start.slice(0, 2));
     const tC = Math.round(Number(h.temperature_2m[iS])), pp = Math.round(Number(h.precipitation_probability[iS]));
     $('metaWx').innerHTML = iS < 0 || !isFinite(tC) ? '' : `<b>${tC}°C</b> 降雨 <b>${isFinite(pp) ? pp : '—'}%</b>`;
@@ -243,6 +264,7 @@ async function loadWeather() {
     $('wxSrc').textContent = `市府附近・Open-Meteo 預報・取得於 ${now}`;
   } catch (e) {
     $('wx').innerHTML = '<tr><td class="muted">天氣暫時無法取得，請稍後重新整理，或查看中央氣象署。</td></tr>';
+    $('wxNote').innerHTML = '';
     $('metaWx').textContent = '';
   }
 }

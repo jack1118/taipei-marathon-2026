@@ -37,4 +37,6 @@ test('counts match the official tables', () => {
 test('common info has a timestamp and the race-day kit rule', () => {
   assert.match(COMMON.updatedAt, /^2026-12-18 \d\d:\d\d$/);
   assert.ok(COMMON.pickupKit.noRaceDay);
+  assert.ok(COMMON.pickupKit.time.endsWith(COMMON.pickupKit.lastDay));
+  assert.equal(new Date(COMMON.pickupKit.deadline).toISOString(), '2026-12-19T10:00:00.000Z');
 });
