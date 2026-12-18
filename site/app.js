@@ -174,7 +174,8 @@ function addRouteLayers(map, width) {
   map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': width + 3 } });
   map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#c2410c', 'line-width': width } });
   map.addSource('marks', { type: 'geojson', data: fc([]) });
-  map.addLayer({ id: 'marks', type: 'symbol', source: 'marks', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': ['case', ['has', 'cut'], '#b91c1c', '#13212b'], 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+  // 標籤互相避讓：起點/終點/折返優先，其次公里數，關門標籤最後（被擋到的放大地圖才出現）
+  map.addLayer({ id: 'marks', type: 'symbol', source: 'marks', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': false, 'text-padding': 1, 'symbol-sort-key': ['case', ['has', 'cut'], 3, ['in', 'K', ['get', 't']], 2, 1] }, paint: { 'text-color': ['case', ['has', 'cut'], '#b91c1c', '#13212b'], 'text-halo-color': '#fff', 'text-halo-width': 2 } });
 }
 function addLandmarkLayers(map, big) {
   map.addSource('lm', { type: 'geojson', data: fc(big ? [] : LANDMARKS.map(([t, x, y]) => pt([x, y], { t }))) });

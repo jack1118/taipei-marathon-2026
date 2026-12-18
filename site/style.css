@@ -36,6 +36,10 @@ main { display:grid; grid-template-columns:2fr 1fr; gap:10px; padding:10px; max-
 .follow-card summary { list-style:none; cursor:pointer; }
 .follow-card summary::-webkit-details-marker { display:none; }
 #nearLm { color:var(--lm); font-weight:600; }
+.toggle-hint { font-size:12px; font-weight:600; color:#fff; background:var(--lm); border-radius:999px; padding:2px 10px; margin-left:6px; }
+.follow-card:not([open]) .toggle-hint::before { content:"▸ 點開 3D 視角"; }
+.follow-card[open] .toggle-hint::before { content:"▾ 收起"; }
+.follow-card[open] .toggle-hint { background:#e5e7eb; color:var(--ink); }
 .controls-card, .info, #validation { grid-column:1 / -1; }
 .controls { display:flex; align-items:center; gap:8px; padding:10px 12px; flex-wrap:wrap; background:#fff; }
 .controls button, .controls select { font-size:15px; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; min-height:44px; color:var(--ink); }
