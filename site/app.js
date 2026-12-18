@@ -76,6 +76,7 @@ function showStreetView(p, h) {
   const pano = panoFor(S.P, p[2]);
   const box = $('svMapBox'), wasHidden = box.hidden;
   box.hidden = !!pano;
+  $('svCredit').hidden = !pano;
   if (!pano) { ensureSvMap(); if (wasHidden) requestAnimationFrame(fitSvMap); setRunner([p[0], p[1]]); }
   frames.forEach(f => f.style.visibility = pano ? 'visible' : 'hidden');
   if (!pano) return Promise.resolve();
@@ -83,7 +84,11 @@ function showStreetView(p, h) {
   const src = `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(GOOGLE_KEY)}&pano=${pano[1]}&location=${p[1]},${p[0]}&heading=${h}&pitch=0&fov=80&language=zh-TW`;
   if (front.dataset.src === src) return Promise.resolve();
   return new Promise(res => {
-    const swap = () => { back.style.opacity = 1; front.style.opacity = 0; back.style.zIndex = 2; front.style.zIndex = 1; res(); };
+    const swap = () => {
+      back.style.opacity = 1; front.style.opacity = 0; back.style.zIndex = 2; front.style.zIndex = 1;
+      back.tabIndex = 0; back.removeAttribute('aria-hidden'); front.tabIndex = -1; front.setAttribute('aria-hidden', 'true');
+      res();
+    };
     back.onload = () => setTimeout(swap, 350);
     back.dataset.src = src; back.src = src;
     setTimeout(res, 4000);
@@ -95,6 +100,7 @@ function updatePositionUI(i, moveMarkers = true) {
   const p = S.R[i], h = Math.round(S.H[i]);
   $('kmLabel').textContent = p[2].toFixed(2) + ' km';
   $('slider').value = i;
+  $('slider').setAttribute('aria-valuetext', `${p[2].toFixed(1)} 公里`);
   $('svInfo').textContent = `${p[2].toFixed(2)} km`;
   if (moveMarkers) { ovMarker && ovMarker.setLngLat([p[0], p[1]]); setRunner([p[0], p[1]]); }
   const near = nearbyLandmarks(p, S.H[i], LANDMARKS);
@@ -502,7 +508,7 @@ async function setCourse(id) {
   }
   Object.assign(S, { course: COURSES[id], R, P, H: computeHeadings(R, 60), idx: 0 });
   S.pois = buildPois(); calloutKey = '';
-  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.course === id)));
+  document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.course === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   const url = new URL(location.href); url.searchParams.set('c', id); history.replaceState(null, '', url);
   $('slider').max = R.length - 1;
   renderInfo();
@@ -516,6 +522,12 @@ async function setCourse(id) {
 }
 
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setCourse(b.dataset.course));
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const bs = [...document.querySelectorAll('.tabs button')], i = bs.indexOf(document.activeElement);
+  const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length];
+  n.focus(); setCourse(n.dataset.course);
+});
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button.seg'); if (!b) return;
   togglePlay(false); go(idxAtKm(S.R, +b.dataset.km));
@@ -547,7 +559,9 @@ if (MOBILE) {
   const inset = document.createElement('div'); inset.id = 'ovInset';
   const close = document.createElement('button'); close.id = 'ovClose'; close.textContent = '✕ 縮小';
   close.onclick = e => { e.stopPropagation(); setInset(false); };
-  inset.append($('overview'), close); wrap.append(inset);
+  const hint = document.createElement('span'); hint.className = 'expand-hint'; hint.setAttribute('aria-hidden', 'true');
+  hint.innerHTML = '<svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg>';
+  inset.append($('overview'), close, hint); wrap.append(inset);
   document.querySelector('.maps > section.card').remove();
   const card = document.createElement('section'); card.className = 'card profile-card';
   card.innerHTML = '<h2>海拔與關門 <small>點圖可跳到該處</small></h2>';
